@@ -27,7 +27,7 @@ Reports end up in `reports/`: `junit.xml`, `html/` and the container logs.
 ## Targets
 
 - `image`: runs the image as it is, with port 80 published. Images that serve nothing there, such as `cluster-docs` (its services need a database, a broker and redis next to them), run with `--no-server` and get the file checks only
-- `package`: installs a `.deb` (Ubuntu, Debian) or `.rpm` (Fedora) with PostgreSQL, RabbitMQ and redis in the same container, then starts the services from their systemd units, as the container has no systemd. Rocky and other EL distros aren't set up yet, they need EPEL and a RabbitMQ repository
+- `package`: boots the distro with systemd as PID 1 (a privileged container with the host's cgroups), installs PostgreSQL, RabbitMQ and redis and then the `.deb` (Ubuntu, Debian) or `.rpm` (Fedora; Rocky and Alma Linux with EPEL and the RabbitMQ repository; openSUSE and SLES with zypper) the way the [install docs](https://github.com/Euro-Office/documentation/tree/main/docs/installation) say, nginx edits included. The package's own units start the services
 
 - `desktop`: installs the desktop editors for the OS it runs on: copies the app out of a `.dmg` (or a given `.app`) into a temp folder on macOS, runs the Inno Setup `.exe` silently on Windows, `apt-get install`s the `.deb` on Linux. Windows and Linux install system-wide, so they only run in CI (`CI` set). See [Desktop](#desktop)
 
@@ -38,6 +38,13 @@ Reports end up in `reports/`: `junit.xml`, `html/` and the container logs.
 - x2t: starts as the `ds` user and prints its usage, instead of failing to load (exit 127)
 - Conversion: the conversion API with JWT turns docx, xlsx, pptx, odt, ods and odp into PDF and PDF into docx. The server fetches the files in `fixtures/` from this process by URL
 - Fonts: `AllFonts.js` and `font_selection.bin` exist and aren't empty
+- nginx (packages): where the install docs edit nginx, the server also answers with the nginx config the package left
+- systemd (packages): the `ds-*` units and their backends are enabled and active, systemd restarts a killed `ds-converter` and `ds-docservice`, and the server recovers from a database and broker restart and from a container restart
+
+Known issues are marked as expected failures, so they show up once fixed:
+
+- The `ds-*` units are ordered after `redis-server.service` only, not after the database and broker. `Restart=always` hides it
+- Fedora: the rpm needs the manual nginx edits of the install docs, [Euro-Office/document-server-package#53](https://github.com/Euro-Office/document-server-package/issues/53)
 
 ## Desktop
 
@@ -77,7 +84,7 @@ jobs:
 
 Pin the workflow to a release commit with its tag in a comment: the checks come from the same release, so there is one version to bump, and Renovate bumps such pins with the org preset. `smoke-ref` runs the checks from another ref, to try a branch. The reports are uploaded as an artifact when a check fails.
 
-This repo's own CI runs the latest release images and deb on every pull request, and checks that the checks fail on the nightly image without libatomic. The daily run adds the nightly images and the other distros.
+This repo's [DocumentServer workflow](.github/workflows/documentserver.yml) runs the latest release images (amd64 and arm64) and the Ubuntu deb on every pull request, and checks that the checks fail on the nightly image without libatomic. The daily run adds the nightly images and the release packages on every entry of [`distros.json`](distros.json): distro, package type, arch and tier. `supported` are the distros the install docs cover, `candidate` the ones worth knowing about, SUSE included, which has no install docs and gets the Fedora steps with zypper. Both are report-only for now. DocumentServer's nightly reads the same file for the packages built from main.
 
 ## Releasing
 
