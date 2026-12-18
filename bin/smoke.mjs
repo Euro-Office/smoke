@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const usage = `Usage:
-  smoke image   --artifact <image ref> [-- <playwright args>]
+  smoke image   --artifact <image ref> [--no-server] [-- <playwright args>]
   smoke package --artifact <path or URL of a .deb/.rpm> --distro <image, e.g. ubuntu:24.04> [-- <playwright args>]`;
 
 const argv = process.argv.slice(2);
@@ -20,7 +20,13 @@ try {
   parsed = parseArgs({
     args: own,
     allowPositionals: true,
-    options: { artifact: { type: 'string' }, distro: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+    options: {
+      artifact: { type: 'string' },
+      distro: { type: 'string' },
+      // the artifact serves nothing on port 80 (cluster-docs): skip the server checks
+      'no-server': { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
   });
 } catch (e) {
   console.error(`${e.message}\n\n${usage}`);
@@ -47,6 +53,7 @@ const result = spawnSync('npx', ['playwright', 'test', ...passThrough], {
     SMOKE_ARTIFACT:
       target === 'package' && !/^https?:\/\//.test(values.artifact) ? resolve(values.artifact) : values.artifact,
     SMOKE_DISTRO: values.distro ?? '',
+    SMOKE_NO_SERVER: values['no-server'] ? '1' : '',
   },
 });
 process.exit(result.status ?? 1);

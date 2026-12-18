@@ -7,6 +7,8 @@ import { productFiles, sh } from '../../lib/docker';
 let container: string;
 let elves: string[];
 // like the services run them: with every directory that holds a shared library
+// ponytail: wider than a single service's path once .so files live in more
+// than one product directory; derive it per service if that hides a miss
 let libraryPath: string;
 
 test.beforeAll(() => {

@@ -2,9 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { type Target, containerName, docker, removeContainer } from '../lib/docker';
 
 /**
- * Starts a Docker image as it is, with port 80 published. Whether it serves
- * anything there decides in global setup which checks run: images without a
- * server of their own, such as cluster-docs, get the file checks only.
+ * Starts a Docker image as it is, with port 80 published. Images without a
+ * server of their own, such as cluster-docs, run with --no-server and get the
+ * file checks only.
  */
 export function startImage(ref: string): Target {
   try {
