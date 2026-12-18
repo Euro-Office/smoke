@@ -8,6 +8,40 @@ One command brings the artifact up and runs the shared checks against it, the sa
 
 To update the diagram, edit `docs/structure.json` (the distro matrix comes from `distros.json`) and run `npm run diagram`.
 
+## Status
+
+The daily run of the latest release packages and the nightly images, from [`distros.json`](distros.json). `supported` are the distros of the install docs, `candidate` others worth knowing about.
+
+<!-- status:start -->
+**Supported packages**
+
+| Distro | amd64 | arm64 |
+| --- | --- | --- |
+| ubuntu:24.04 | [![package-ubuntu-24.04-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-ubuntu-24.04-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![package-ubuntu-24.04-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-ubuntu-24.04-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+| ubuntu:26.04 | [![package-ubuntu-26.04-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-ubuntu-26.04-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![package-ubuntu-26.04-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-ubuntu-26.04-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+| debian:12 | [![package-debian-12-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-debian-12-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![package-debian-12-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-debian-12-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+| debian:13 | [![package-debian-13-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-debian-13-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![package-debian-13-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-debian-13-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+| fedora:44 | [![package-fedora-44-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-fedora-44-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![package-fedora-44-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-fedora-44-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+| fedora:45 | [![package-fedora-45-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-fedora-45-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![package-fedora-45-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-fedora-45-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+
+**Candidate packages**
+
+| Distro | amd64 | arm64 |
+| --- | --- | --- |
+| ubuntu:22.04 | [![package-ubuntu-22.04-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-ubuntu-22.04-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![package-ubuntu-22.04-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-ubuntu-22.04-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+| rockylinux/rockylinux:10 | [![package-rockylinux-rockylinux-10-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-rockylinux-rockylinux-10-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![package-rockylinux-rockylinux-10-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-rockylinux-rockylinux-10-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+| almalinux:10 | [![package-almalinux-10-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-almalinux-10-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![package-almalinux-10-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-almalinux-10-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+| opensuse/leap:16.0 | [![package-opensuse-leap-16.0-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-opensuse-leap-16.0-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![package-opensuse-leap-16.0-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-opensuse-leap-16.0-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+| registry.suse.com/bci/bci-base:16.0 | [![package-registry.suse.com-bci-bci-base-16.0-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-registry.suse.com-bci-bci-base-16.0-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![package-registry.suse.com-bci-bci-base-16.0-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/package-registry.suse.com-bci-bci-base-16.0-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+
+**Nightly images**
+
+| Image | amd64 | arm64 |
+| --- | --- | --- |
+| documentserver | [![image-documentserver-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/image-documentserver-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![image-documentserver-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/image-documentserver-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
+| cluster-docs | [![image-cluster-docs-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/image-cluster-docs-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |  |
+<!-- status:end -->
+
 ## Run locally
 
 Needs Node.js 22 or later and Docker. Containers get `--memory 4g` and are removed afterwards.
