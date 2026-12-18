@@ -13,7 +13,7 @@
   },
   "targets": [
     {
-      "name": "image", "label": "smoke#1", "status": "done",
+      "name": "image", "label": "v0.1.0", "status": "done",
       "brings": ["docker run --memory 4g", "standalone documentserver", "cluster-docs: no-server checks"],
       "checks": ["/healthcheck body is true", "7 conversions via ConvertService + JWT", "every ELF finds its libraries (ldd)", "x2t starts as ds · fonts generated"],
       "runs": ["PR image, nightly, release", "amd64 + arm64", "~2 min · cluster ~1 min"]
@@ -38,7 +38,7 @@
     },
     {
       "name": "helm", "label": "planned", "status": "plan",
-      "brings": ["kind cluster in Docker", "Kubernetes-Docs Helm chart", "after smoke#1 merges"],
+      "brings": ["kind cluster in Docker", "Kubernetes-Docs Helm chart", "after smoke#2 merges"],
       "checks": ["all server checks via the service", "pods ready, rollout restart"],
       "runs": ["nightly image", "time tbd"]
     }
@@ -51,13 +51,13 @@
       "candidate": { "note": "report only", "status": "prog" }
     },
     "extraTiers": [
-      { "name": "investigating", "note": "glibc baseline", "status": "plan", "items": ["Rocky / Alma / RHEL 9 (needs GLIBC_2.35)"] }
+      { "name": "investigating", "note": "ICU glibc baseline", "status": "plan", "items": ["Rocky / Alma / RHEL 9 (fix in core#630)"] }
     ],
     "footer": "full matrix ≈ 22 legs × ~4 min: amd64 in sequence on the shared pool (~45 min), arm64 in parallel"
   },
   "legend": {
     "items": [
-      { "status": "done", "label": "draft PR" },
+      { "status": "done", "label": "shipped or PR open" },
       { "status": "prog", "label": "in progress" },
       { "status": "plan", "label": "planned" }
     ],
