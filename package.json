@@ -10,7 +10,8 @@
     "smoke": "bin/smoke.mjs"
   },
   "scripts": {
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "diagram": "node scripts/diagram.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

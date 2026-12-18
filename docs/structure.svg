@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1134" width="900" height="1134" role="img" aria-label="Euro-Office smoke test structure"><style>svg{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.card{fill:#fff;stroke:#d0d7de;stroke-width:1.2}.soft{fill:#f6f8fa}.band{fill:#1f2937}.bandh{fill:#fff;font-size:17px;font-weight:700}.bandc{fill:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px}.bands{fill:#fff;opacity:.85;font-size:12.5px}.h2{fill:#1f2328;font-size:17px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.h3{fill:#1f2328;font-size:13.5px;font-weight:650}.b{fill:#1f2328;font-size:13.5px}.m{fill:#59636e;font-size:12.5px}.col{fill:#59636e;font-size:11.5px;font-weight:700;letter-spacing:.08em}.arr{stroke:#59636e;stroke-width:1.6}#ah path{fill:#59636e}.tick{fill:none;stroke:#1a7f37;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pt{font-size:11.5px;font-weight:650}.pill-done{fill:#1a7f37;fill-opacity:.16}.pt-done{fill:#1a7f37}.pill-prog{fill:#9a6700;fill-opacity:.18}.pt-prog{fill:#9a6700}.pill-plan{fill:#59636e;fill-opacity:.14}.pt-plan{fill:#59636e}.edge-done{stroke:#1a7f37;stroke-width:1.6}.edge-prog{stroke:#9a6700;stroke-width:1.6}.edge-plan{stroke:#d0d7de;stroke-dasharray:5 4}.dot-done{fill:#1a7f37}.dot-prog{fill:#9a6700}.dot-plan{fill:#59636e}.chip{fill:#1f2328;font-size:12px}.chip-done{fill:#1a7f37;fill-opacity:.14;stroke:#1a7f37;stroke-width:1}.chip-prog{fill:#9a6700;fill-opacity:.12;stroke:#9a6700;stroke-width:1}.chip-plan{fill:none;stroke:#59636e;stroke-width:1;stroke-dasharray:4 3}.tier{font-size:12.5px;font-weight:700}.tier-done{fill:#1a7f37}.tier-prog{fill:#9a6700}.tier-plan{fill:#59636e}@media (prefers-color-scheme:dark){.card{fill:#161b22;stroke:#3d444d;stroke-width:1.2}.soft{fill:#0d1117}.band{fill:#30363d}.bandh{fill:#f0f6fc;font-size:17px;font-weight:700}.bandc{fill:#f0f6fc;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px}.bands{fill:#f0f6fc;opacity:.85;font-size:12.5px}.h2{fill:#e6edf3;font-size:17px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.h3{fill:#e6edf3;font-size:13.5px;font-weight:650}.b{fill:#e6edf3;font-size:13.5px}.m{fill:#9198a1;font-size:12.5px}.col{fill:#9198a1;font-size:11.5px;font-weight:700;letter-spacing:.08em}.arr{stroke:#9198a1;stroke-width:1.6}#ah path{fill:#9198a1}.tick{fill:none;stroke:#3fb950;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pt{font-size:11.5px;font-weight:650}.pill-done{fill:#3fb950;fill-opacity:.16}.pt-done{fill:#3fb950}.pill-prog{fill:#d29922;fill-opacity:.18}.pt-prog{fill:#d29922}.pill-plan{fill:#9198a1;fill-opacity:.14}.pt-plan{fill:#9198a1}.edge-done{stroke:#3fb950;stroke-width:1.6}.edge-prog{stroke:#d29922;stroke-width:1.6}.edge-plan{stroke:#3d444d;stroke-dasharray:5 4}.dot-done{fill:#3fb950}.dot-prog{fill:#d29922}.dot-plan{fill:#9198a1}.chip{fill:#e6edf3;font-size:12px}.chip-done{fill:#3fb950;fill-opacity:.14;stroke:#3fb950;stroke-width:1}.chip-prog{fill:#d29922;fill-opacity:.12;stroke:#d29922;stroke-width:1}.chip-plan{fill:none;stroke:#9198a1;stroke-width:1;stroke-dasharray:4 3}.tier{font-size:12.5px;font-weight:700}.tier-done{fill:#3fb950}.tier-prog{fill:#d29922}.tier-plan{fill:#9198a1}}</style><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><rect x="20" y="10" width="164" height="58" rx="10" class="card"/>
+<circle cx="36" cy="30" r="5" class="dot-done"/>
+<text x="48" y="35" class="h3" text-anchor="start">Local machine</text>
+<text x="34" y="56" class="m" text-anchor="start">npx smoke …</text>
+<line x1="102" y1="68" x2="102" y2="96" class="arr" marker-end="url(#ah)"/>
+<rect x="194" y="10" width="164" height="58" rx="10" class="card"/>
+<circle cx="210" cy="30" r="5" class="dot-done"/>
+<text x="222" y="35" class="h3" text-anchor="start">DocumentServer CI</text>
+<text x="208" y="56" class="m" text-anchor="start">#704 · PR + nightly</text>
+<line x1="276" y1="68" x2="276" y2="96" class="arr" marker-end="url(#ah)"/>
+<rect x="368" y="10" width="164" height="58" rx="10" class="card"/>
+<circle cx="384" cy="30" r="5" class="dot-done"/>
+<text x="396" y="35" class="h3" text-anchor="start">Nextcloud app CI</text>
+<text x="382" y="56" class="m" text-anchor="start">#337 · PR + daily</text>
+<line x1="450" y1="68" x2="450" y2="96" class="arr" marker-end="url(#ah)"/>
+<rect x="542" y="10" width="164" height="58" rx="10" class="card"/>
+<circle cx="558" cy="30" r="5" class="dot-prog"/>
+<text x="570" y="35" class="h3" text-anchor="start">DesktopEditors CI</text>
+<text x="556" y="56" class="m" text-anchor="start">desktopeditors.yml</text>
+<line x1="624" y1="68" x2="624" y2="96" class="arr" marker-end="url(#ah)"/>
+<rect x="716" y="10" width="164" height="58" rx="10" class="card"/>
+<circle cx="732" cy="30" r="5" class="dot-plan"/>
+<text x="744" y="35" class="h3" text-anchor="start">Release RC gate</text>
+<text x="730" y="56" class="m" text-anchor="start">all targets</text>
+<line x1="798" y1="68" x2="798" y2="96" class="arr" marker-end="url(#ah)"/>
+<rect x="20" y="100" width="860" height="62" rx="12" class="band"/>
+<text x="40" y="127" class="bandh" text-anchor="start">Euro-Office/smoke</text>
+<text x="222" y="127" class="bandc" text-anchor="start">npx smoke &lt;target&gt; --artifact &lt;ref&gt;</text>
+<text x="40" y="150" class="bands" text-anchor="start">one CLI, local and CI · reusable smoke.yml · Playwright Test · callers pin uses:@sha · JUnit + HTML</text>
+<text x="20" y="194" class="col" text-anchor="start">TARGET · WHAT IT BRINGS UP</text>
+<text x="300" y="194" class="col" text-anchor="start">SHARED CHECKS</text>
+<text x="660" y="194" class="col" text-anchor="start">RUNS ON · TIME PER RUN</text>
+<rect x="20" y="204" width="250" height="134" rx="10" class="card edge-done"/>
+<text x="36" y="230" class="h2" text-anchor="start">image</text>
+<rect x="197.335" y="214" width="60.665" height="20" rx="10" class="pill-done"/>
+<text x="227.6675" y="228" class="pt pt-done" text-anchor="middle">smoke#1</text>
+<text x="36" y="254" class="b" text-anchor="start">docker run --memory 4g</text>
+<text x="36" y="273" class="b" text-anchor="start">standalone documentserver</text>
+<text x="36" y="292" class="b" text-anchor="start">cluster-docs: no-server checks</text>
+<line x1="270" y1="271" x2="296" y2="271" class="arr" marker-end="url(#ah)"/>
+<rect x="300" y="204" width="330" height="134" rx="10" class="card"/>
+<path d="M314 226 l4 4 l8 -9" class="tick"/>
+<text x="334" y="231" class="b" text-anchor="start">/healthcheck body is true</text>
+<path d="M314 248 l4 4 l8 -9" class="tick"/>
+<text x="334" y="253" class="b" text-anchor="start">7 conversions via ConvertService + JWT</text>
+<path d="M314 270 l4 4 l8 -9" class="tick"/>
+<text x="334" y="275" class="b" text-anchor="start">every ELF finds its libraries (ldd)</text>
+<path d="M314 292 l4 4 l8 -9" class="tick"/>
+<text x="334" y="297" class="b" text-anchor="start">x2t starts as ds · fonts generated</text>
+<line x1="630" y1="271" x2="656" y2="271" class="arr" marker-end="url(#ah)"/>
+<rect x="660" y="204" width="220" height="134" rx="10" class="card soft"/>
+<text x="676" y="234" class="b" text-anchor="start">PR image, nightly, release</text>
+<text x="676" y="258" class="b" text-anchor="start">amd64 + arm64</text>
+<text x="676" y="282" class="b" text-anchor="start">~2 min · cluster ~1 min</text>
+<rect x="20" y="352" width="250" height="156" rx="10" class="card edge-prog"/>
+<text x="36" y="378" class="h2" text-anchor="start">package</text>
+<rect x="172.95499999999998" y="362" width="85.045" height="20" rx="10" class="pill-prog"/>
+<text x="215.4775" y="376" class="pt pt-prog" text-anchor="middle">in progress</text>
+<text x="36" y="402" class="b" text-anchor="start">distro container, systemd PID 1</text>
+<text x="36" y="421" class="b" text-anchor="start">.deb / .rpm, documented steps</text>
+<text x="36" y="440" class="b" text-anchor="start">amd64 + arm64, matrix below</text>
+<line x1="270" y1="430" x2="296" y2="430" class="arr" marker-end="url(#ah)"/>
+<rect x="300" y="352" width="330" height="156" rx="10" class="card"/>
+<path d="M314 374 l4 4 l8 -9" class="tick"/>
+<text x="334" y="379" class="b" text-anchor="start">all server checks, plus:</text>
+<path d="M314 396 l4 4 l8 -9" class="tick"/>
+<text x="334" y="401" class="b" text-anchor="start">units active + enabled, start order</text>
+<path d="M314 418 l4 4 l8 -9" class="tick"/>
+<text x="334" y="423" class="b" text-anchor="start">kill -9 → restarted · DB/MQ restart</text>
+<path d="M314 440 l4 4 l8 -9" class="tick"/>
+<text x="334" y="445" class="b" text-anchor="start">container restart → all back</text>
+<path d="M314 462 l4 4 l8 -9" class="tick"/>
+<text x="334" y="467" class="b" text-anchor="start">planned: --e2e flag (DS @smoke specs)</text>
+<line x1="630" y1="430" x2="656" y2="430" class="arr" marker-end="url(#ah)"/>
+<rect x="660" y="352" width="220" height="156" rx="10" class="card soft"/>
+<text x="676" y="382" class="b" text-anchor="start">nightly packages from main</text>
+<text x="676" y="406" class="b" text-anchor="start">latest release on PRs</text>
+<text x="676" y="430" class="b" text-anchor="start">~4 min per distro + arch</text>
+<rect x="20" y="522" width="250" height="118" rx="10" class="card edge-done"/>
+<text x="36" y="548" class="h2" text-anchor="start">nextcloud</text>
+<rect x="215.62" y="532" width="42.38" height="20" rx="10" class="pill-done"/>
+<text x="236.81" y="546" class="pt pt-done" text-anchor="middle">#337</text>
+<text x="36" y="572" class="b" text-anchor="start">Nextcloud stable34 + app</text>
+<text x="36" y="591" class="b" text-anchor="start">+ DocumentServer image (JWT)</text>
+<text x="36" y="610" class="b" text-anchor="start">connector's @smoke specs</text>
+<line x1="270" y1="581" x2="296" y2="581" class="arr" marker-end="url(#ah)"/>
+<rect x="300" y="522" width="330" height="118" rx="10" class="card"/>
+<path d="M314 544 l4 4 l8 -9" class="tick"/>
+<text x="334" y="549" class="b" text-anchor="start">edit → marker lands in saved docx</text>
+<path d="M314 566 l4 4 l8 -9" class="tick"/>
+<text x="334" y="571" class="b" text-anchor="start">stale session → conflict copy (#145)</text>
+<path d="M314 588 l4 4 l8 -9" class="tick"/>
+<text x="334" y="593" class="b" text-anchor="start">planned: Save Copy As, pptx</text>
+<line x1="630" y1="581" x2="656" y2="581" class="arr" marker-end="url(#ah)"/>
+<rect x="660" y="522" width="220" height="118" rx="10" class="card soft"/>
+<text x="676" y="552" class="b" text-anchor="start">DS latest on every PR</text>
+<text x="676" y="576" class="b" text-anchor="start">DS nightly daily 20:00 UTC</text>
+<text x="676" y="600" class="b" text-anchor="start">~5 min per leg</text>
+<rect x="20" y="654" width="250" height="134" rx="10" class="card edge-prog"/>
+<text x="36" y="680" class="h2" text-anchor="start">desktop</text>
+<rect x="209.525" y="664" width="48.475" height="20" rx="10" class="pill-prog"/>
+<text x="233.7625" y="678" class="pt pt-prog" text-anchor="middle">spike</text>
+<text x="36" y="704" class="b" text-anchor="start">install the release build</text>
+<text x="36" y="723" class="b" text-anchor="start">raw CDP on port 9333</text>
+<text x="36" y="742" class="b" text-anchor="start">builds on DesktopEditors#226</text>
+<line x1="270" y1="721" x2="296" y2="721" class="arr" marker-end="url(#ah)"/>
+<rect x="300" y="654" width="330" height="134" rx="10" class="card"/>
+<path d="M314 676 l4 4 l8 -9" class="tick"/>
+<text x="334" y="681" class="b" text-anchor="start">signature: codesign / signtool</text>
+<path d="M314 698 l4 4 l8 -9" class="tick"/>
+<text x="334" y="703" class="b" text-anchor="start">libraries: otool · ldd · objdump</text>
+<path d="M314 720 l4 4 l8 -9" class="tick"/>
+<text x="334" y="725" class="b" text-anchor="start">CDP: open, type, save, reopen</text>
+<path d="M314 742 l4 4 l8 -9" class="tick"/>
+<text x="334" y="747" class="b" text-anchor="start">OS: file types, URL scheme, open-with</text>
+<line x1="630" y1="721" x2="656" y2="721" class="arr" marker-end="url(#ah)"/>
+<rect x="660" y="654" width="220" height="134" rx="10" class="card soft"/>
+<text x="676" y="684" class="b" text-anchor="start">Windows x64 + arm64</text>
+<text x="676" y="708" class="b" text-anchor="start">macOS arm64</text>
+<text x="676" y="732" class="b" text-anchor="start">Linux deb · rpm · tar.xz</text>
+<rect x="20" y="802" width="250" height="112" rx="10" class="card edge-plan"/>
+<text x="36" y="828" class="h2" text-anchor="start">helm</text>
+<rect x="197.335" y="812" width="60.665" height="20" rx="10" class="pill-plan"/>
+<text x="227.6675" y="826" class="pt pt-plan" text-anchor="middle">planned</text>
+<text x="36" y="852" class="b" text-anchor="start">kind cluster in Docker</text>
+<text x="36" y="871" class="b" text-anchor="start">Kubernetes-Docs Helm chart</text>
+<text x="36" y="890" class="b" text-anchor="start">after smoke#1 merges</text>
+<line x1="270" y1="858" x2="296" y2="858" class="arr" marker-end="url(#ah)"/>
+<rect x="300" y="802" width="330" height="112" rx="10" class="card"/>
+<path d="M314 824 l4 4 l8 -9" class="tick"/>
+<text x="334" y="829" class="b" text-anchor="start">all server checks via the service</text>
+<path d="M314 846 l4 4 l8 -9" class="tick"/>
+<text x="334" y="851" class="b" text-anchor="start">pods ready, rollout restart</text>
+<line x1="630" y1="858" x2="656" y2="858" class="arr" marker-end="url(#ah)"/>
+<rect x="660" y="802" width="220" height="112" rx="10" class="card soft"/>
+<text x="676" y="832" class="b" text-anchor="start">nightly image</text>
+<text x="676" y="856" class="b" text-anchor="start">time tbd</text>
+<rect x="20" y="934" width="860" height="162" rx="10" class="card"/>
+<text x="36" y="960" class="h2" text-anchor="start">Package distro matrix</text>
+<text x="864" y="960" class="m" text-anchor="end">every entry × amd64 + arm64</text>
+<text x="36" y="992" class="tier tier-done" text-anchor="start">supported</text>
+<rect x="150" y="978" width="94.32000000000001" height="20" rx="6" class="chip-done"/>
+<text x="197.16" y="992" class="chip" text-anchor="middle">Ubuntu 24.04</text>
+<rect x="252.32" y="978" width="94.32000000000001" height="20" rx="6" class="chip-done"/>
+<text x="299.48" y="992" class="chip" text-anchor="middle">Ubuntu 26.04</text>
+<rect x="354.64" y="978" width="75.24000000000001" height="20" rx="6" class="chip-done"/>
+<text x="392.26" y="992" class="chip" text-anchor="middle">Debian 12</text>
+<rect x="437.88" y="978" width="75.24000000000001" height="20" rx="6" class="chip-done"/>
+<text x="475.5" y="992" class="chip" text-anchor="middle">Debian 13</text>
+<rect x="521.12" y="978" width="75.24000000000001" height="20" rx="6" class="chip-done"/>
+<text x="558.74" y="992" class="chip" text-anchor="middle">Fedora 44</text>
+<rect x="604.36" y="978" width="75.24000000000001" height="20" rx="6" class="chip-done"/>
+<text x="641.98" y="992" class="chip" text-anchor="middle">Fedora 45</text>
+<text x="36" y="1018" class="tier tier-prog" text-anchor="start">candidate</text>
+<rect x="150" y="1004" width="94.32000000000001" height="20" rx="6" class="chip-prog"/>
+<text x="197.16" y="1018" class="chip" text-anchor="middle">Ubuntu 22.04</text>
+<rect x="252.32" y="1004" width="68.88" height="20" rx="6" class="chip-prog"/>
+<text x="286.76" y="1018" class="chip" text-anchor="middle">Rocky 10</text>
+<rect x="329.2" y="1004" width="62.52" height="20" rx="6" class="chip-prog"/>
+<text x="360.46" y="1018" class="chip" text-anchor="middle">Alma 10</text>
+<rect x="399.72" y="1004" width="119.76" height="20" rx="6" class="chip-prog"/>
+<text x="459.6" y="1018" class="chip" text-anchor="middle">openSUSE Leap 16</text>
+<rect x="527.48" y="1004" width="62.52" height="20" rx="6" class="chip-prog"/>
+<text x="558.74" y="1018" class="chip" text-anchor="middle">SLES 16</text>
+<text x="36" y="1044" class="tier tier-plan" text-anchor="start">investigating</text>
+<rect x="150" y="1030" width="272.4" height="20" rx="6" class="chip-plan"/>
+<text x="286.2" y="1044" class="chip" text-anchor="middle">Rocky / Alma / RHEL 9 (needs GLIBC_2.35)</text>
+<text x="36" y="1082" class="m" text-anchor="start">full matrix ≈ 22 legs × ~4 min: amd64 in sequence on the shared pool (~45 min), arm64 in parallel</text>
+<circle cx="26" cy="1118" r="5" class="dot-done"/>
+<text x="38" y="1123" class="m" text-anchor="start">draft PR</text>
+<circle cx="126" cy="1118" r="5" class="dot-prog"/>
+<text x="138" y="1123" class="m" text-anchor="start">in progress</text>
+<circle cx="226" cy="1118" r="5" class="dot-plan"/>
+<text x="238" y="1123" class="m" text-anchor="start">planned</text>
+<text x="880" y="1123" class="m" text-anchor="end">supported gates after a 2-week trial · Fedora: expected-fail until #53</text>
+</svg>
