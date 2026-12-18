@@ -95,8 +95,8 @@ jobs:
       smoke-ref: ${{ github.sha }}
 
   cluster-docs:
-    needs: image
-    if: ${{ !cancelled() }}
+    needs: [lint, image]
+    if: ${{ !cancelled() && needs.lint.result == 'success' }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
@@ -106,8 +106,8 @@ jobs:
       smoke-ref: ${{ github.sha }}
 
   package:
-    needs: [cluster-docs, release]
-    if: ${{ !cancelled() && needs.release.result == 'success' }}
+    needs: [lint, cluster-docs, release]
+    if: ${{ !cancelled() && needs.lint.result == 'success' && needs.release.result == 'success' }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
@@ -118,8 +118,8 @@ jobs:
       smoke-ref: ${{ github.sha }}
 
   packages:
-    needs: [package, release]
-    if: ${{ !cancelled() && needs.release.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    needs: [lint, package, release]
+    if: ${{ !cancelled() && needs.lint.result == 'success' && needs.release.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     strategy:
       fail-fast: false
       max-parallel: 1
