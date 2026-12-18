@@ -8,7 +8,8 @@ import { parseArgs } from 'node:util';
 
 const usage = `Usage:
   smoke image   --artifact <image ref> [--no-server] [-- <playwright args>]
-  smoke package --artifact <path or URL of a .deb/.rpm> --distro <image, e.g. ubuntu:24.04> [-- <playwright args>]`;
+  smoke package --artifact <path or URL of a .deb/.rpm> --distro <image, e.g. ubuntu:24.04> [-- <playwright args>]
+  smoke desktop --artifact <path or URL of the .dmg/.exe/.deb for this OS> [--signed] [-- <playwright args>]`;
 
 const argv = process.argv.slice(2);
 const dashes = argv.indexOf('--');
@@ -25,6 +26,8 @@ try {
       distro: { type: 'string' },
       // the artifact serves nothing on port 80 (cluster-docs): skip the server checks
       'no-server': { type: 'boolean' },
+      // desktop: the brand is signed (and notarized on macOS), fail if not
+      signed: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -37,13 +40,16 @@ const [target] = positionals;
 const valid =
   positionals.length === 1 &&
   values.artifact &&
-  (target === 'image' || (target === 'package' && values.distro));
+  (target === 'image' || target === 'desktop' || (target === 'package' && values.distro));
 if (values.help || !valid) {
   console.error(usage);
   process.exit(values.help ? 0 : 2);
 }
 
-const result = spawnSync('npx', ['playwright', 'test', ...passThrough], {
+const config = target === 'desktop' ? ['--config', 'playwright.desktop.config.ts'] : [];
+// node itself instead of npx: Windows can't spawn npx.cmd without a shell
+const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'));
+const result = spawnSync(process.execPath, [cli, 'test', ...config, ...passThrough], {
   cwd: fileURLToPath(new URL('..', import.meta.url)),
   stdio: 'inherit',
   env: {
@@ -51,9 +57,10 @@ const result = spawnSync('npx', ['playwright', 'test', ...passThrough], {
     SMOKE_TARGET: target,
     // a package path is relative to where smoke was called, not to this repo
     SMOKE_ARTIFACT:
-      target === 'package' && !/^https?:\/\//.test(values.artifact) ? resolve(values.artifact) : values.artifact,
+      target !== 'image' && !/^https?:\/\//.test(values.artifact) ? resolve(values.artifact) : values.artifact,
     SMOKE_DISTRO: values.distro ?? '',
     SMOKE_NO_SERVER: values['no-server'] ? '1' : '',
+    SMOKE_SIGNED: values.signed ? '1' : '',
   },
 });
 process.exit(result.status ?? 1);

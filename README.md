@@ -29,6 +29,8 @@ Reports end up in `reports/`: `junit.xml`, `html/` and the container logs.
 - `image`: runs the image as it is, with port 80 published. Images that serve nothing there, such as `cluster-docs` (its services need a database, a broker and redis next to them), run with `--no-server` and get the file checks only
 - `package`: installs a `.deb` (Ubuntu, Debian) or `.rpm` (Fedora) with PostgreSQL, RabbitMQ and redis in the same container, then starts the services from their systemd units, as the container has no systemd. Rocky and other EL distros aren't set up yet, they need EPEL and a RabbitMQ repository
 
+- `desktop`: installs the desktop editors for the OS it runs on: copies the app out of a `.dmg` (or a given `.app`) into a temp folder on macOS, runs the Inno Setup `.exe` silently on Windows, `apt-get install`s the `.deb` on Linux. Windows and Linux install system-wide, so they only run in CI (`CI` set). See [Desktop](#desktop)
+
 ## Checks
 
 - Healthcheck: `/healthcheck` answers `true` within 3 minutes. It answers `false` with status 200 when the database or broker is down
@@ -36,6 +38,20 @@ Reports end up in `reports/`: `junit.xml`, `html/` and the container logs.
 - x2t: starts as the `ds` user and prints its usage, instead of failing to load (exit 127)
 - Conversion: the conversion API with JWT turns docx, xlsx, pptx, odt, ods and odp into PDF and PDF into docx. The server fetches the files in `fixtures/` from this process by URL
 - Fonts: `AllFonts.js` and `font_selection.bin` exist and aren't empty
+
+## Desktop
+
+```sh
+npx smoke desktop --artifact Euro-Office-DesktopEditors-9.3.9-0-macos-arm64.dmg
+npx smoke desktop --artifact https://github.com/Euro-Office/DesktopEditors/releases/download/v9.3.9/Euro-Office-DesktopEditors-9.3.9-0-macos-arm64.dmg
+```
+
+- Signature: macOS `codesign --verify --deep --strict` (intact), `spctl` and `stapler` (Gatekeeper, notarization), Windows Authenticode on every `.exe`/`.dll`. The euro-office brand ships unsigned, so a missing signature is only reported unless `--signed` is passed
+- Libraries: every Mach-O file resolves its `@rpath`/`@loader_path`/`@executable_path` libraries, every PE file finds its DLLs next to it, in the app or in System32 (`llvm-objdump -p`), every ELF file passes `ldd`
+- Edit: opens a docx and an xlsx the way the OS hands them over (Launch Services on macOS, the command line elsewhere), types through the DevTools protocol, saves, quits, and finds the text in the saved file. The app's CEF (Chrome 109) only lists its pages under `/json/list`, so `lib/cdp.ts` talks to them over a raw WebSocket instead of Playwright's `connectOverCDP`
+- OS integration: macOS Info.plist types and the `oo-office` scheme, their Launch Services claims after `lsregister -f` (the default apps must stay as they were), the Sparkle feed offers this version or newer. Windows `OpenWithProgids` and the URL protocol in the registry. Linux `.desktop` file (`desktop-file-validate`, MIME types, scheme) and `xdg-mime` defaults
+
+Each launch gets a temp home (`HOME`, `CFFIXED_USER_HOME`, `APPDATA`/`LOCALAPPDATA`), so `settings.xml`, which keeps the launch switches, starts empty. At its first start the app adds `asc-desktop-crypto-key` to the default keychain, on the main thread: the temp home links the real `~/Library/Keychains` (CI: `SMOKE_KEYCHAINS`, a folder with an unlocked keychain), so a local run uses the login keychain like a normal first start. On a Mac outside CI the launched copy gets its own bundle id (`<id>.smoke`, re-signed ad hoc): macOS keeps preferences per bundle id in the real home, and an installed Euro-Office keeps its own. `.github/workflows/desktopeditors.yml` runs Windows (x64, arm64), macOS and Linux (deb amd64, arm64) against a release of Euro-Office/DesktopEditors or nextcloud-releases/Office-DesktopEditors; the signed Nextcloud Office builds must pass the signature checks.
 
 ## In CI
 
@@ -65,7 +81,7 @@ This repo's own CI runs the latest release images and deb on every pull request,
 
 ## Releasing
 
-1. On a branch, set the `smoke-ref` default in `.github/workflows/smoke.yml` to the new tag, e.g. `v1.2.0`, and merge it
+1. On a branch, set the `smoke-ref` defaults in `.github/workflows/smoke.yml` and `.github/workflows/desktopeditors.yml` to the new tag, e.g. `v1.2.0`, and merge it
 2. Tag that commit `v1.2.0` and push the tag
 
 Callers pinned to that commit then run the checks of `v1.2.0`.
