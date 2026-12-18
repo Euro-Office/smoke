@@ -4,14 +4,16 @@
 # Reusable smoke test. Callers pass what to test:
 #
 #   smoke:
-#     uses: Euro-Office/smoke/.github/workflows/smoke.yml@main
+#     uses: Euro-Office/smoke/.github/workflows/smoke.yml@<sha> # vX.Y.Z
 #     with:
 #       target: package
 #       artifact-name: packages-amd64   # optional, an artifact of the calling run
 #       artifact: '*.deb'               # image ref, path/glob in artifact-name, or URL
 #       distro: ubuntu:24.04            # package target only
 #
-# The reports (JUnit, HTML, container logs) are uploaded when a check fails.
+# The checks come from the same release as this file (smoke-ref below), so the
+# pin above is the only version to bump. The reports (JUnit, HTML, container
+# logs) are uploaded when a check fails.
 
 name: Smoke
 
@@ -37,9 +39,11 @@ on:
         type: string
         default: ''
       smoke-ref:
-        description: 'Ref of Euro-Office/smoke to run'
+        description: 'Ref of Euro-Office/smoke to run the checks from, to test a branch'
         required: false
         type: string
+        # The release of this file. Each release commit sets it to its own
+        # tag, see README "Releasing"; main runs main until the first release.
         default: main
 
 permissions: {}
