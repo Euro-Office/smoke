@@ -55,8 +55,37 @@ jobs:
           echo "deb=$(grep -m1 '_amd64\.deb$' <<<"$assets")" >> "$GITHUB_OUTPUT"
           echo "rpm=$(grep -m1 '\.x86_64\.rpm$' <<<"$assets")" >> "$GITHUB_OUTPUT"
 
-  image:
+  # The checks must fail on the bug they were written for: a converter
+  # without libatomic (Euro-Office/DocumentServer#547).
+  regression:
     needs: lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build the nightly image without libatomic
+        run: |
+          printf 'FROM ghcr.io/euro-office/documentserver:nightly\nRUN rm -v /usr/lib/*/libatomic.so.1*\n' |
+            docker build -q -t smoke-regression:no-libatomic -
+      - name: The library and x2t checks fail
+        run: |
+          if npx smoke image --artifact smoke-regression:no-libatomic -- --grep "libraries|x2t"; then
+            echo "::error::the checks passed on an image without libatomic"
+            exit 1
+          fi
+          grep -q 'libatomic.so.1 => not found' reports/junit.xml
+          grep -q 'x2t exited 127' reports/junit.xml
+
+  image:
+    needs: [lint, regression]
+    if: ${{ !cancelled() && needs.lint.result == 'success' }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
@@ -67,6 +96,7 @@ jobs:
 
   cluster-docs:
     needs: image
+    if: ${{ !cancelled() }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
@@ -77,6 +107,7 @@ jobs:
 
   package:
     needs: [cluster-docs, release]
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
@@ -87,8 +118,8 @@ jobs:
       smoke-ref: ${{ github.sha }}
 
   packages:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     needs: [package, release]
+    if: ${{ !cancelled() && needs.release.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     strategy:
       fail-fast: false
       max-parallel: 1
