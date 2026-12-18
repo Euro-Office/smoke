@@ -49,7 +49,7 @@ on:
         type: string
         # The release of this file. Each release commit sets it to its own
         # tag, see README "Releasing"; main runs main until the first release.
-        default: main
+        default: v0.1.0
 
 permissions: {}
 
