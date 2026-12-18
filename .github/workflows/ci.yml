@@ -1,0 +1,107 @@
+# SPDX-FileCopyrightText: 2026 Euro-Office contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Tests this repo against the published artifacts: the nightly images and the
+# latest release packages. Pull requests run one package distro, the daily run
+# and manual runs all of them. Jobs run one after another: the shared runners
+# are small.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # after the nightly images are published
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run lint
+      - run: shellcheck targets/package-install.sh fixtures/make-odf.sh
+
+  release:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      deb: ${{ steps.urls.outputs.deb }}
+      rpm: ${{ steps.urls.outputs.rpm }}
+    steps:
+      - name: Find the latest release packages
+        id: urls
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          assets=$(gh release view -R Euro-Office/DocumentServer --json assets --jq '.assets[].url')
+          echo "deb=$(grep -m1 '_amd64\.deb$' <<<"$assets")" >> "$GITHUB_OUTPUT"
+          echo "rpm=$(grep -m1 '\.x86_64\.rpm$' <<<"$assets")" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: lint
+    uses: $/.github/workflows/smoke.yml
+    permissions:
+      contents: read
+    with:
+      target: image
+      artifact: ghcr.io/euro-office/documentserver:nightly
+      smoke-ref: ${{ github.sha }}
+
+  cluster-docs:
+    needs: image
+    uses: $/.github/workflows/smoke.yml
+    permissions:
+      contents: read
+    with:
+      target: image
+      artifact: ghcr.io/euro-office/cluster-docs:nightly
+      smoke-ref: ${{ github.sha }}
+
+  package:
+    needs: [cluster-docs, release]
+    uses: $/.github/workflows/smoke.yml
+    permissions:
+      contents: read
+    with:
+      target: package
+      artifact: ${{ needs.release.outputs.deb }}
+      distro: ubuntu:24.04
+      smoke-ref: ${{ github.sha }}
+
+  packages:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: [package, release]
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - { distro: 'ubuntu:26.04', type: deb }
+          - { distro: 'debian:13', type: deb }
+          - { distro: 'fedora:43', type: rpm }
+    uses: $/.github/workflows/smoke.yml
+    permissions:
+      contents: read
+    with:
+      target: package
+      artifact: ${{ needs.release.outputs[matrix.type] }}
+      distro: ${{ matrix.distro }}
+      smoke-ref: ${{ github.sha }}

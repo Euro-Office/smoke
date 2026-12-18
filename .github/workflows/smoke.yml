@@ -1,0 +1,99 @@
+# SPDX-FileCopyrightText: 2026 Euro-Office contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Reusable smoke test. Callers pass what to test:
+#
+#   smoke:
+#     uses: Euro-Office/smoke/.github/workflows/smoke.yml@main
+#     with:
+#       target: package
+#       artifact-name: packages-amd64   # optional, an artifact of the calling run
+#       artifact: '*.deb'               # image ref, path/glob in artifact-name, or URL
+#       distro: ubuntu:24.04            # package target only
+#
+# The reports (JUnit, HTML, container logs) are uploaded when a check fails.
+
+name: Smoke
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        description: 'image or package'
+        required: true
+        type: string
+      artifact:
+        description: 'Image ref, package URL, or file (glob) in the artifact named by artifact-name'
+        required: true
+        type: string
+      artifact-name:
+        description: 'Artifact of the calling run that holds the package'
+        required: false
+        type: string
+        default: ''
+      distro:
+        description: 'Distro image to install the package in, e.g. ubuntu:24.04'
+        required: false
+        type: string
+        default: ''
+      smoke-ref:
+        description: 'Ref of Euro-Office/smoke to run'
+        required: false
+        type: string
+        default: main
+
+permissions: {}
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Euro-Office/smoke
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Euro-Office/smoke
+          ref: ${{ inputs.smoke-ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      - name: Download the package artifact
+        if: inputs.artifact-name != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ runner.temp }}/artifact
+
+      - name: Smoke ${{ inputs.target }} ${{ inputs.artifact }} ${{ inputs.distro }}
+        id: smoke
+        env:
+          TARGET: ${{ inputs.target }}
+          ARTIFACT: ${{ inputs.artifact }}
+          ARTIFACT_NAME: ${{ inputs.artifact-name }}
+          DISTRO: ${{ inputs.distro }}
+        run: |
+          echo "report=smoke-$(printf %s "$TARGET-$ARTIFACT-$DISTRO" | tr -c "A-Za-z0-9._-" -)" >> "$GITHUB_OUTPUT"
+          if [[ -n "$ARTIFACT_NAME" ]]; then
+            dir=$RUNNER_TEMP/artifact
+            file=$(find "$dir" -path "$dir/$ARTIFACT" -print -quit)
+            [[ -n "$file" ]] || { echo "::error::no $ARTIFACT in artifact $ARTIFACT_NAME"; exit 1; }
+            ARTIFACT=$file
+          fi
+          args=(--artifact "$ARTIFACT")
+          [[ -z "$DISTRO" ]] || args+=(--distro "$DISTRO")
+          npx smoke "$TARGET" "${args[@]}"
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.smoke.outputs.report }}
+          path: reports/
+          retention-days: 14
