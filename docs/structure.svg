@@ -52,10 +52,10 @@
 <text x="676" y="234" class="b" text-anchor="start">PR image, nightly, release</text>
 <text x="676" y="258" class="b" text-anchor="start">amd64 + arm64</text>
 <text x="676" y="282" class="b" text-anchor="start">~2 min · cluster ~1 min</text>
-<rect x="20" y="352" width="250" height="156" rx="10" class="card edge-prog"/>
+<rect x="20" y="352" width="250" height="156" rx="10" class="card edge-done"/>
 <text x="36" y="378" class="h2" text-anchor="start">package</text>
-<rect x="172.95499999999998" y="362" width="85.045" height="20" rx="10" class="pill-prog"/>
-<text x="215.4775" y="376" class="pt pt-prog" text-anchor="middle">in progress</text>
+<rect x="197.335" y="362" width="60.665" height="20" rx="10" class="pill-done"/>
+<text x="227.6675" y="376" class="pt pt-done" text-anchor="middle">smoke#2</text>
 <text x="36" y="402" class="b" text-anchor="start">distro container, systemd PID 1</text>
 <text x="36" y="421" class="b" text-anchor="start">.deb / .rpm, documented steps</text>
 <text x="36" y="440" class="b" text-anchor="start">amd64 + arm64, matrix below</text>
@@ -96,10 +96,10 @@
 <text x="676" y="552" class="b" text-anchor="start">DS latest on every PR</text>
 <text x="676" y="576" class="b" text-anchor="start">DS nightly daily 20:00 UTC</text>
 <text x="676" y="600" class="b" text-anchor="start">~5 min per leg</text>
-<rect x="20" y="654" width="250" height="134" rx="10" class="card edge-prog"/>
+<rect x="20" y="654" width="250" height="134" rx="10" class="card edge-done"/>
 <text x="36" y="680" class="h2" text-anchor="start">desktop</text>
-<rect x="209.525" y="664" width="48.475" height="20" rx="10" class="pill-prog"/>
-<text x="233.7625" y="678" class="pt pt-prog" text-anchor="middle">spike</text>
+<rect x="197.335" y="664" width="60.665" height="20" rx="10" class="pill-done"/>
+<text x="227.6675" y="678" class="pt pt-done" text-anchor="middle">smoke#6</text>
 <text x="36" y="704" class="b" text-anchor="start">install the release build</text>
 <text x="36" y="723" class="b" text-anchor="start">raw CDP on port 9333</text>
 <text x="36" y="742" class="b" text-anchor="start">builds on DesktopEditors#226</text>
@@ -124,7 +124,7 @@
 <text x="227.6675" y="826" class="pt pt-plan" text-anchor="middle">planned</text>
 <text x="36" y="852" class="b" text-anchor="start">kind cluster in Docker</text>
 <text x="36" y="871" class="b" text-anchor="start">Kubernetes-Docs Helm chart</text>
-<text x="36" y="890" class="b" text-anchor="start">after smoke#2 merges</text>
+<text x="36" y="890" class="b" text-anchor="start">next after v0.2.0</text>
 <line x1="270" y1="858" x2="296" y2="858" class="arr" marker-end="url(#ah)"/>
 <rect x="300" y="802" width="330" height="112" rx="10" class="card"/>
 <path d="M314 824 l4 4 l8 -9" class="tick"/>
