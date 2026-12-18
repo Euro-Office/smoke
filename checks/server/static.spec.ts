@@ -38,15 +38,14 @@ test('x2t starts as the ds user', () => {
   expect(out).toMatch(/USAGE/i);
 });
 
-test('fonts are generated', () => {
-  const { out } = sh(
-    container,
-    `for f in sdkjs/common/AllFonts.js server/FileConverter/bin/font_selection.bin; do
-       echo "$f $(wc -c < ${root}/$f 2>/dev/null || echo 0)"
-     done`,
-  );
-  for (const line of out.trim().split('\n')) {
-    const [file, size] = line.split(' ');
-    expect(Number(size), `${root}/${file} size`).toBeGreaterThan(0);
-  }
+test('fonts are generated', async () => {
+  test.setTimeout(200_000);
+  // a running server may still be generating them, other images ship them
+  const files = ['sdkjs/common/AllFonts.js', 'server/FileConverter/bin/font_selection.bin'];
+  await expect
+    .poll(() => sh(container, files.map((f) => `test -s ${root}/${f} || echo "missing or empty: ${f}"`).join('; ')).out, {
+      timeout: process.env.SMOKE_URL ? 180_000 : 1_000,
+      intervals: [2_000],
+    })
+    .toBe('');
 });
