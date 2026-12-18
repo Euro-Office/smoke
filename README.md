@@ -59,4 +59,4 @@ jobs:
       distro: ubuntu:24.04
 ```
 
-The reports are uploaded as an artifact when a check fails. This repo's own CI runs the nightly images and the latest release deb on every pull request, and all distros daily.
+The workflow runs the checks from `main` of this repo unless `smoke-ref` names another ref, also when the caller pins the workflow to a tag or commit. The reports are uploaded as an artifact when a check fails. This repo's own CI checks on every pull request that the checks fail on the nightly image without libatomic, then runs the nightly images and the latest release deb, and all distros daily.
