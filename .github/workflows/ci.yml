@@ -32,3 +32,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: shellcheck targets/package-install.sh fixtures/make-odf.sh
+      - name: Check distros.json
+        run: >-
+          jq -e 'all(.[]; (.distro | type == "string") and (.type | IN("deb", "rpm"))
+          and (.arch | IN("amd64", "arm64")) and (.tier | IN("supported", "candidate")))' distros.json
