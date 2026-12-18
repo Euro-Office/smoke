@@ -38,6 +38,11 @@ on:
         required: false
         type: string
         default: ''
+      no-server:
+        description: 'The image serves nothing on port 80 (cluster-docs): run the file checks only'
+        required: false
+        type: boolean
+        default: false
       smoke-ref:
         description: 'Ref of Euro-Office/smoke to run the checks from, to test a branch'
         required: false
@@ -93,6 +98,7 @@ jobs:
           ARTIFACT: ${{ inputs.artifact }}
           ARTIFACT_NAME: ${{ inputs.artifact-name }}
           DISTRO: ${{ inputs.distro }}
+          NO_SERVER: ${{ inputs.no-server }}
         run: |
           echo "report=smoke-$(printf %s "$TARGET-$ARTIFACT-$DISTRO" | tr -c "A-Za-z0-9._-" -)" >> "$GITHUB_OUTPUT"
           if [[ -n "$ARTIFACT_NAME" ]]; then
@@ -103,6 +109,7 @@ jobs:
           fi
           args=(--artifact "$ARTIFACT")
           [[ -z "$DISTRO" ]] || args+=(--distro "$DISTRO")
+          [[ "$NO_SERVER" != true ]] || args+=(--no-server)
           npx smoke "$TARGET" "${args[@]}"
 
       - name: Upload reports

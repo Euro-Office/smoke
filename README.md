@@ -19,14 +19,14 @@ npx smoke package --artifact euro-office-documentserver_9.3.9-0_amd64.deb --dist
 npx smoke package --artifact https://github.com/Euro-Office/DocumentServer/releases/download/v9.3.9/euro-office-documentserver-9.3.9-0.x86_64.rpm --distro fedora:43
 
 # Playwright arguments go after --
-npx smoke image --artifact ghcr.io/euro-office/cluster-docs:nightly -- --grep x2t
+npx smoke image --artifact ghcr.io/euro-office/cluster-docs:nightly --no-server -- --grep x2t
 ```
 
 Reports end up in `reports/`: `junit.xml`, `html/` and the container logs.
 
 ## Targets
 
-- `image`: runs the image as it is, with port 80 published. When nothing answers HTTP there within 2 minutes, as with `cluster-docs` (its services need a database, a broker and redis next to them), only the file checks run and the server checks are skipped
+- `image`: runs the image as it is, with port 80 published. Images that serve nothing there, such as `cluster-docs` (its services need a database, a broker and redis next to them), run with `--no-server` and get the file checks only
 - `package`: installs a `.deb` (Ubuntu, Debian) or `.rpm` (Fedora) with PostgreSQL, RabbitMQ and redis in the same container, then starts the services from their systemd units, as the container has no systemd. Rocky and other EL distros aren't set up yet, they need EPEL and a RabbitMQ repository
 
 ## Checks

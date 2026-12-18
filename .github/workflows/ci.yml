@@ -54,9 +54,11 @@ jobs:
         run: |
           release=$(gh release view -R Euro-Office/DocumentServer --json tagName,assets)
           assets=$(jq -r '.assets[].url' <<<"$release")
-          echo "tag=$(jq -r .tagName <<<"$release")" >> "$GITHUB_OUTPUT"
-          echo "deb=$(grep -m1 '_amd64\.deb$' <<<"$assets")" >> "$GITHUB_OUTPUT"
-          echo "rpm=$(grep -m1 '\.x86_64\.rpm$' <<<"$assets")" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=$(jq -r .tagName <<<"$release")"
+            echo "deb=$(grep -m1 '_amd64\.deb$' <<<"$assets")"
+            echo "rpm=$(grep -m1 '\.x86_64\.rpm$' <<<"$assets")"
+          } >> "$GITHUB_OUTPUT"
 
   # The checks must fail on the bug they were written for: a converter
   # without libatomic (Euro-Office/DocumentServer#547). From the nightly:
@@ -111,6 +113,7 @@ jobs:
     with:
       target: image
       artifact: ghcr.io/euro-office/cluster-docs:${{ needs.release.outputs.tag }}
+      no-server: true
       smoke-ref: ${{ github.sha }}
 
   package:
@@ -133,7 +136,9 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        image: [documentserver, cluster-docs]
+        include:
+          - { image: documentserver, no-server: false }
+          - { image: cluster-docs, no-server: true }
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
@@ -141,6 +146,7 @@ jobs:
     with:
       target: image
       artifact: ghcr.io/euro-office/${{ matrix.image }}:nightly
+      no-server: ${{ matrix.no-server }}
       smoke-ref: ${{ github.sha }}
 
   packages:

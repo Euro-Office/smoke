@@ -36,28 +36,12 @@ export default async function setup() {
     throw e;
   }
   Object.assign(process.env, started.env);
-  if (!(await answersHttp(started.env.SMOKE_URL))) {
-    console.log(`Nothing answers HTTP on port 80 after ${LISTEN_TIMEOUT / 1000} s: file checks only`);
-    process.env.SMOKE_URL = '';
-  }
+  // the caller knows whether the artifact serves anything: guessing from a
+  // silent port would let a server that never starts pass
+  if (process.env.SMOKE_NO_SERVER) process.env.SMOKE_URL = '';
   return () => {
     started.stop();
     fixtures.close();
   };
 }
 
-// A server's web front answers within this, even while the services behind it
-// still start (502). An image without a server, such as cluster-docs, never does.
-const LISTEN_TIMEOUT = 120_000;
-
-async function answersHttp(url: string): Promise<boolean> {
-  for (const end = Date.now() + LISTEN_TIMEOUT; Date.now() < end; ) {
-    try {
-      await fetch(`${url}/healthcheck`, { signal: AbortSignal.timeout(5_000) });
-      return true;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 2_000));
-    }
-  }
-  return false;
-}
