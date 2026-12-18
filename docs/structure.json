@@ -19,7 +19,7 @@
       "runs": ["PR image, nightly, release", "amd64 + arm64", "~2 min · cluster ~1 min"]
     },
     {
-      "name": "package", "label": "in progress", "status": "prog",
+      "name": "package", "label": "smoke#2", "status": "done",
       "brings": ["distro container, systemd PID 1", ".deb / .rpm, documented steps", "amd64 + arm64, matrix below"],
       "checks": ["all server checks, plus:", "units active + enabled, start order", "kill -9 → restarted · DB/MQ restart", "container restart → all back", "planned: --e2e flag (DS @smoke specs)"],
       "runs": ["nightly packages from main", "latest release on PRs", "~4 min per distro + arch"]
@@ -31,14 +31,14 @@
       "runs": ["DS latest on every PR", "DS nightly daily 20:00 UTC", "~5 min per leg"]
     },
     {
-      "name": "desktop", "label": "spike", "status": "prog",
+      "name": "desktop", "label": "smoke#6", "status": "done",
       "brings": ["install the release build", "raw CDP on port 9333", "builds on DesktopEditors#226"],
       "checks": ["signature: codesign / signtool", "libraries: otool · ldd · objdump", "CDP: open, type, save, reopen", "OS: file types, URL scheme, open-with"],
       "runs": ["Windows x64 + arm64", "macOS arm64", "Linux deb · rpm · tar.xz"]
     },
     {
       "name": "helm", "label": "planned", "status": "plan",
-      "brings": ["kind cluster in Docker", "Kubernetes-Docs Helm chart", "after smoke#2 merges"],
+      "brings": ["kind cluster in Docker", "Kubernetes-Docs Helm chart", "next after v0.2.0"],
       "checks": ["all server checks via the service", "pods ready, rollout restart"],
       "runs": ["nightly image", "time tbd"]
     }
