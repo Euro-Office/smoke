@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Euro-Office contributors
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# Tests this repo against the published artifacts: the nightly images and the
-# latest release packages. Pull requests run one package distro, the daily run
-# and manual runs all of them. Jobs run one after another: the shared runners
-# are small.
+# Tests this repo against the published artifacts. Pull requests run the
+# latest release (images and the Ubuntu deb) and an image the checks must
+# fail on; the daily and manual runs add the nightly images and the other
+# distros. Jobs run one after another: the shared runners are small.
 
 name: CI
 
@@ -43,20 +43,24 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     outputs:
+      tag: ${{ steps.urls.outputs.tag }}
       deb: ${{ steps.urls.outputs.deb }}
       rpm: ${{ steps.urls.outputs.rpm }}
     steps:
-      - name: Find the latest release packages
+      - name: Find the latest release and its packages
         id: urls
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          assets=$(gh release view -R Euro-Office/DocumentServer --json assets --jq '.assets[].url')
+          release=$(gh release view -R Euro-Office/DocumentServer --json tagName,assets)
+          assets=$(jq -r '.assets[].url' <<<"$release")
+          echo "tag=$(jq -r .tagName <<<"$release")" >> "$GITHUB_OUTPUT"
           echo "deb=$(grep -m1 '_amd64\.deb$' <<<"$assets")" >> "$GITHUB_OUTPUT"
           echo "rpm=$(grep -m1 '\.x86_64\.rpm$' <<<"$assets")" >> "$GITHUB_OUTPUT"
 
   # The checks must fail on the bug they were written for: a converter
-  # without libatomic (Euro-Office/DocumentServer#547).
+  # without libatomic (Euro-Office/DocumentServer#547). From the nightly:
+  # released converters don't link libatomic yet.
   regression:
     needs: lint
     runs-on: ubuntu-latest
@@ -83,26 +87,30 @@ jobs:
           grep -q 'libatomic.so.1 => not found' reports/junit.xml
           grep -q 'x2t exited 127' reports/junit.xml
 
+  # Pull requests run against the latest release, so a broken nightly doesn't
+  # block them. The nightlies run daily below.
   image:
-    needs: [lint, regression]
-    if: ${{ !cancelled() && needs.lint.result == 'success' }}
+    needs: [lint, regression, release]
+    if: ${{ !cancelled() && needs.lint.result == 'success' && needs.release.result == 'success' }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
+      packages: read
     with:
       target: image
-      artifact: ghcr.io/euro-office/documentserver:nightly
+      artifact: ghcr.io/euro-office/documentserver:${{ needs.release.outputs.tag }}
       smoke-ref: ${{ github.sha }}
 
   cluster-docs:
-    needs: [lint, image]
-    if: ${{ !cancelled() && needs.lint.result == 'success' }}
+    needs: [lint, image, release]
+    if: ${{ !cancelled() && needs.lint.result == 'success' && needs.release.result == 'success' }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
+      packages: read
     with:
       target: image
-      artifact: ghcr.io/euro-office/cluster-docs:nightly
+      artifact: ghcr.io/euro-office/cluster-docs:${{ needs.release.outputs.tag }}
       smoke-ref: ${{ github.sha }}
 
   package:
@@ -111,14 +119,32 @@ jobs:
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
+      packages: read
     with:
       target: package
       artifact: ${{ needs.release.outputs.deb }}
       distro: ubuntu:24.04
       smoke-ref: ${{ github.sha }}
 
+  nightly:
+    needs: [lint, package]
+    if: ${{ !cancelled() && needs.lint.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        image: [documentserver, cluster-docs]
+    uses: $/.github/workflows/smoke.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      target: image
+      artifact: ghcr.io/euro-office/${{ matrix.image }}:nightly
+      smoke-ref: ${{ github.sha }}
+
   packages:
-    needs: [lint, package, release]
+    needs: [lint, nightly, release]
     if: ${{ !cancelled() && needs.lint.result == 'success' && needs.release.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     strategy:
       fail-fast: false
@@ -131,6 +157,7 @@ jobs:
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
+      packages: read
     with:
       target: package
       artifact: ${{ needs.release.outputs[matrix.type] }}
