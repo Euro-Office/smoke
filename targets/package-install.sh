@@ -1,35 +1,21 @@
 #!/bin/bash
-# Installs the package at $PKG in a plain distro container, with the database,
-# broker and redis it expects on the same host, then starts the services from
-# their systemd units: a container has no systemd. Run as root by package.ts.
+# Installs the package at $PKG the way the install docs describe, with the
+# database, broker and redis on the same host. systemd runs in the container:
+# the packages' own units start the services. Run as root by package.ts.
 set -euo pipefail
 
-start_backends() {
+create_db() {
   runuser -u postgres -- psql -q -c "CREATE USER smoke WITH PASSWORD 'smoke';"
   runuser -u postgres -- psql -q -c "CREATE DATABASE smoke OWNER smoke;"
-  redis-server --daemonize yes >/dev/null
-  runuser -u rabbitmq -- rabbitmq-server -detached
-  # -detached returns before the node is up, and await_startup fails until then
-  timeout 120 sh -c 'until runuser -u rabbitmq -- rabbitmqctl -q await_startup --timeout 5 >/dev/null 2>&1; do sleep 1; done'
 }
 
 if command -v apt-get >/dev/null; then
   export DEBIAN_FRONTEND=noninteractive
-  # no service starts on its own while installing, this script starts them:
-  # nginx started by its own package failed the restart in the postinst
-  printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
-  chmod +x /usr/sbin/policy-rc.d
-  # The postinst restarts the services with systemctl, which fails without
-  # systemd. Diverted, as a dependency installs systemd (maintainer scripts
-  # don't look in /usr/local/bin).
-  dpkg-divert --local --rename --add /usr/bin/systemctl
-  ln -s /bin/true /usr/bin/systemctl
   # Debian has ttf-mscorefonts-installer in contrib
   sed -i 's/^Components: main$/Components: main contrib/' /etc/apt/sources.list.d/debian.sources 2>/dev/null || true
   apt-get update -q
   apt-get install -yq --no-install-recommends postgresql rabbitmq-server redis-server
-  service postgresql start
-  start_backends
+  create_db
   name=$(dpkg-deb -f "$PKG" Package)
   debconf-set-selections <<EOF
 $name ds/db-type string postgres
@@ -40,24 +26,90 @@ $name ds/db-pwd password smoke
 $name ds/db-name string smoke
 ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula boolean true
 EOF
-  # the postinst creates the schema, generates the fonts and starts nginx
+  # the postinst creates the schema, generates the fonts, enables and starts
+  # the services and nginx
   DS_PLUGIN_INSTALLATION=false apt-get install -yq "$PKG"
 else
-  # Fedora. EL needs EPEL and a RabbitMQ repository, not set up here.
-  dnf install -yq postgresql-server rabbitmq-server redis
-  # these pull in systemd, but it isn't running: documentserver-configure.sh
-  # restarts the services with systemctl, they are started below instead
-  ln -sf /bin/true /usr/bin/systemctl
-  install -d -o postgres -g postgres /run/postgresql
-  runuser -u postgres -- initdb -D /var/lib/pgsql/data >/dev/null
-  runuser -u postgres -- pg_ctl -w -D /var/lib/pgsql/data -l /var/lib/pgsql/server.log start
-  start_backends
-  dnf install -yq "$PKG"
-  # what the rpm leaves to the admin: schema, broker, redis, JWT, nginx
+  # shellcheck source=/dev/null
+  . /etc/os-release
+  # --allowerasing: the rpm requires libcurl by name, container images ship libcurl-minimal
+  install_rpm() { if command -v zypper >/dev/null; then zypper -nq install --allow-unsigned-rpm "$@"; else dnf install -yq --allowerasing "$@"; fi; }
+  if command -v zypper >/dev/null; then
+    # SUSE has no install docs: the Fedora steps with zypper
+    install_rpm postgresql-server postgresql-contrib valkey rabbitmq-server nginx
+    systemctl enable --now postgresql # its first start creates the cluster
+    # valkey runs one instance per /etc/valkey/<name>.conf
+    install -m 0640 -g valkey /etc/valkey/default.conf.example /etc/valkey/default.conf
+    valkey=valkey@default
+  else
+    if [ "$ID" != fedora ]; then
+      # EL: EPEL for certbot and valkey, CRB for what EPEL builds on
+      dnf install -yq epel-release dnf-plugins-core
+      dnf config-manager --set-enabled crb
+      # RabbitMQ and Erlang from the RabbitMQ team, https://www.rabbitmq.com/docs/install-rpm
+      # (the packagecloud script in fedora.md, step 1, is gone). EL 10 uses the el/9 repos.
+      keys=https://github.com/rabbitmq/signing-keys/releases/download/3.0
+      erlang_key=$keys/cloudsmith.rabbitmq-erlang.E495BB49CC4BBE5B.key
+      server_key=$keys/cloudsmith.rabbitmq-server.9F4587F226208342.key
+      release_key=$keys/rabbitmq-release-signing-key.asc
+      for key in "$release_key" "$erlang_key" "$server_key"; do rpm --import "$key"; done
+      repo() { # path, repository key
+        printf '[%s]\nname=%s\nbaseurl=https://yum1.rabbitmq.com/%s\n        https://yum2.rabbitmq.com/%s\n' \
+          "$(tr '/$' '--' <<<"$1")" "$1" "$1" "$1"
+        printf 'gpgkey=%s %s\ngpgcheck=1\nrepo_gpgcheck=1\nskip_if_unavailable=1\n\n' "$2" "$release_key"
+      }
+      {
+        repo "erlang/el/9/\$basearch" "$erlang_key"
+        repo erlang/el/9/noarch "$erlang_key"
+        repo "rabbitmq/el/9/\$basearch" "$server_key"
+        repo rabbitmq/el/9/noarch "$server_key"
+      } >/etc/yum.repos.d/rabbitmq.repo
+      if [ "$(uname -m)" = aarch64 ]; then
+        # the repos have no ARM Erlang: the docs point to the GitHub releases
+        # ponytail: pinned Erlang, bump it when RabbitMQ needs a newer one
+        dnf install -yq "https://github.com/rabbitmq/erlang-rpm/releases/download/v27.3.4.21/erlang-27.3.4.21-1.el${VERSION_ID%%.*}.aarch64.rpm"
+      fi
+    fi
+    # documentation/docs/installation/fedora.md, steps 1 to 3. Fedora ships rabbitmq-server;
+    # no supervisor: the services are systemd units
+    install_rpm postgresql-server postgresql postgresql-contrib valkey rabbitmq-server nginx
+    postgresql-setup --initdb
+    systemctl enable --now postgresql
+  fi
+  sed -i -E 's/^(host +all +all +(127\.0\.0\.1\/32|::1\/128) +)ident$/\1md5/' /var/lib/pgsql/data/pg_hba.conf
+  systemctl restart postgresql
+  systemctl enable --now "${valkey:-valkey}" rabbitmq-server nginx
+  create_db
+  # step 5, with dnf or zypper instead of rpm --nodeps, so missing dependencies show up
+  install_rpm "$PKG"
+  # steps 6 and 9: schema and JWT, plus broker and redis, by the package's own script
   DB_HOST=localhost DB_NAME=smoke DB_USER=smoke DB_PWD=smoke REDIS_HOST=localhost \
     AMQP_SERVER_HOST=localhost AMQP_SERVER_USER=guest AMQP_SERVER_PWD=guest \
     documentserver-configure.sh </dev/null
-  nginx
+  # step 7: include conf.d and comment out the default server on port 80. The
+  # packaged file stays as nginx.conf.packaged for the "no manual edits" check.
+  cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.packaged
+  awk '
+    !open && /^[[:space:]]*server[[:space:]]*\{/ { open = 1; block = ""; depth = 0 }
+    open {
+      block = block (block == "" ? "" : "\n") $0
+      depth += gsub(/\{/, "{") - gsub(/\}/, "}")
+      if (depth == 0) {
+        if (block ~ /listen[[:space:]]+80;/) { gsub(/\n/, "\n# ", block); block = "# " block }
+        print block; open = 0
+      }
+      next
+    }
+    { sub(/^[[:space:]]*#[[:space:]]*include \/etc\/nginx\/conf\.d\/\*\.conf;/, "    include /etc/nginx/conf.d/*.conf;"); print }
+    END { if (open) print block }
+  ' /etc/nginx/nginx.conf.packaged >/etc/nginx/nginx.conf
+  cmp -s /etc/nginx/nginx.conf /etc/nginx/nginx.conf.packaged && rm /etc/nginx/nginx.conf.packaged
+  nginx -t && systemctl reload nginx
+  # step 8
+  install_rpm openssl
+  documentserver-flush-cache.sh
+  # step 10
+  systemctl enable --now ds-docservice ds-converter ds-metrics
 fi
 
 # Let the server fetch the fixtures from the host gateway (a private address).
@@ -66,12 +118,4 @@ config=$(ls /etc/*/documentserver/local.json)
 "$root/npm/json" -I -q -f "$config" -e \
   'this.services.CoAuthoring["request-filtering-agent"] = { allowPrivateIPAddress: true, allowMetaIPAddress: true }'
 chown ds:ds "$config" # json -I writes a new file, owned by root
-
-for svc in docservice converter; do
-  unit=/usr/lib/systemd/system/ds-$svc.service
-  env=$(sed -n 's/^Environment=//p' "$unit" | tr '\n' ' ')
-  cmd=$(sed -n 's/^ExecStart=//p' "$unit")
-  cd "$(sed -n 's/^WorkingDirectory=//p' "$unit")"
-  eval "setsid runuser -u ds -- env $env $cmd" </dev/null >/dev/null 2>&1 &
-done
-echo "Started docservice and converter"
+systemctl restart ds-docservice ds-converter
