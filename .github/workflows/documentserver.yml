@@ -131,6 +131,8 @@ jobs:
       smoke-ref: ${{ github.sha }}
 
   nightly:
+    # scripts/matrix.mjs reads the leg names and this matrix for the README badges
+    name: nightly (${{ matrix.image }} ${{ matrix.arch }})
     needs: [package]
     if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     strategy:
@@ -155,6 +157,7 @@ jobs:
   # The release packages on every distro in distros.json, one job per arch,
   # on GitHub-hosted runners (see smoke.yml), a few legs at once.
   packages-amd64:
+    # scripts/matrix.mjs reads the leg names for the README badges
     name: packages-amd64 (${{ matrix.tier }} ${{ matrix.distro }})
     needs: [nightly, release]
     if: ${{ !cancelled() && needs.release.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
@@ -193,3 +196,39 @@ jobs:
       distro: ${{ matrix.distro }}
       arch: ${{ matrix.arch }}
       smoke-ref: ${{ github.sha }}
+
+  # One shields.io endpoint per cell of the README status table, from this
+  # run's legs, force-pushed as a single commit to the badges branch.
+  badges:
+    needs: [nightly, packages-amd64, packages-arm64]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Write the badges
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --paginate \
+            --jq '.jobs[] | {name, conclusion}' > "$RUNNER_TEMP/jobs.jsonl"
+          node scripts/matrix.mjs badges "$RUNNER_TEMP/jobs.jsonl" "$RUNNER_TEMP/badges"
+      - name: Push them to the badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        working-directory: ${{ runner.temp }}/badges
+        run: |
+          git init -q -b badges
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "chore: badges of run $RUN_ID"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:badges
