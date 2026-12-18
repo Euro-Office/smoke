@@ -1,0 +1,181 @@
+# SPDX-FileCopyrightText: 2026 Euro-Office contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Desktop editors on Windows, macOS and Linux: install the released package,
+# check its signature, libraries and OS integration, open, edit and save a
+# docx and an xlsx through the DevTools protocol. Report-only for now.
+#
+#   desktopeditors:
+#     uses: Euro-Office/smoke/.github/workflows/desktopeditors.yml@<sha> # vX.Y.Z
+#     with:
+#       repo: nextcloud-releases/Office-DesktopEditors  # default Euro-Office/DesktopEditors
+#       release: v9.3.9                                  # empty for the latest
+#
+# Signatures are required for the Nextcloud Office releases and reported for
+# the community builds. A leg whose asset the release doesn't have is skipped
+# with a warning. macOS also checks that the library check fails on an app
+# with a dylib removed, like the libatomic regression in documentserver.yml.
+#
+# To fill: .rpm (Fedora) and .tar.xz legs, they need a distro container.
+
+name: DesktopEditors
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/desktopeditors.yml
+      - bin/smoke.mjs
+      - checks/desktop/**
+      - fixtures/**
+      - lib/cdp.ts
+      - lib/desktop.ts
+      - playwright.config.ts
+      - playwright.desktop.config.ts
+      - targets/desktop.ts
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: 'Repository with the releases'
+        type: choice
+        options: [Euro-Office/DesktopEditors, nextcloud-releases/Office-DesktopEditors]
+        default: Euro-Office/DesktopEditors
+      release:
+        description: 'Release tag, empty for the latest'
+        type: string
+        default: ''
+      signed:
+        description: 'Fail if not signed (always for nextcloud-releases)'
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      repo:
+        description: 'Repository with the releases'
+        type: string
+        default: Euro-Office/DesktopEditors
+      release:
+        description: 'Release tag, empty for the latest'
+        type: string
+        default: ''
+      signed:
+        description: 'Fail if not signed (always for nextcloud-releases)'
+        type: boolean
+        default: false
+      smoke-ref:
+        description: 'Ref of Euro-Office/smoke to run the checks from'
+        type: string
+        default: main
+
+permissions: {}
+
+jobs:
+  desktop:
+    name: ${{ matrix.os }} ${{ matrix.asset }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, asset: '*-macos-arm64.dmg' }
+          - { os: windows-latest, asset: '*-windows-x64.exe' }
+          - { os: windows-11-arm, asset: '*-windows-arm64.exe' }
+          - { os: ubuntu-24.04, asset: '*_amd64.deb' }
+          - { os: ubuntu-24.04-arm, asset: '*_arm64.deb' }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout Euro-Office/smoke
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Euro-Office/smoke
+          # empty outside workflow_call: this repo at the triggering commit
+          ref: ${{ inputs.smoke-ref || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      - name: Download the ${{ matrix.asset }} release asset
+        id: asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ inputs.repo || 'Euro-Office/DesktopEditors' }}
+          RELEASE: ${{ inputs.release }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          dir=$RUNNER_TEMP/artifact
+          tag=()
+          [[ -z "$RELEASE" ]] || tag=("$RELEASE") # no tag: the latest release
+          # only a missing asset skips, other errors fail
+          if ! out=$(gh release download "${tag[@]}" -R "$REPO" -p "$ASSET" -D "$dir" 2>&1); then
+            echo "$out"
+            [[ "$out" == *"no assets match"* ]] || exit 1
+            echo "::warning::no $ASSET in the ${RELEASE:-latest} release of $REPO, skipped"
+            exit 0
+          fi
+          file=$(find "$dir" -type f | head -n 1)
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - name: Install Xvfb and the desktop file tools
+        if: steps.asset.outputs.file && runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends xvfb xauth desktop-file-utils xdg-utils
+
+      # At its first start the app adds asc-desktop-crypto-key to the default
+      # keychain on the main thread; the runner's is locked and would wait for
+      # a password forever. Each launch's temp home links this folder as its
+      # Library/Keychains, where an unlocked login keychain is the default.
+      - name: Create an unlocked keychain
+        if: steps.asset.outputs.file && runner.os == 'macOS'
+        run: |
+          dir=$RUNNER_TEMP/keychains
+          mkdir -p "$dir"
+          security create-keychain -p smoke "$dir/login.keychain-db"
+          security set-keychain-settings "$dir/login.keychain-db"
+          security unlock-keychain -p smoke "$dir/login.keychain-db"
+          echo "SMOKE_KEYCHAINS=$dir" >> "$GITHUB_ENV"
+
+      - name: Smoke
+        if: steps.asset.outputs.file
+        env:
+          FILE: ${{ steps.asset.outputs.file }}
+          SIGNED: ${{ inputs.signed || startsWith(inputs.repo, 'nextcloud-releases/') }}
+        run: |
+          args=(--artifact "$FILE")
+          [[ "$SIGNED" != true ]] || args+=(--signed)
+          if [[ $RUNNER_OS == Linux ]]; then
+            xvfb-run -a -s '-screen 0 1600x1000x24' npx smoke desktop "${args[@]}"
+          else
+            npx smoke desktop "${args[@]}"
+          fi
+
+      - name: Upload reports
+        if: always() && steps.asset.outputs.file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smoke-desktopeditors-${{ matrix.os }}
+          path: reports/
+          retention-days: 14
+
+      - name: The library check fails on an app without libkernel
+        if: ${{ !cancelled() && steps.asset.outputs.file && runner.os == 'macOS' }}
+        timeout-minutes: 10
+        env:
+          FILE: ${{ steps.asset.outputs.file }}
+        run: |
+          mnt=$RUNNER_TEMP/mnt
+          hdiutil attach -nobrowse -readonly -noverify -mountpoint "$mnt" "$FILE"
+          ditto "$mnt"/*.app "$RUNNER_TEMP/broken/Broken.app"
+          hdiutil detach "$mnt" -force
+          rm -v "$RUNNER_TEMP/broken/Broken.app/Contents/Resources/converter/libkernel.dylib"
+          if npx smoke desktop --artifact "$RUNNER_TEMP/broken/Broken.app" -- --grep Mach-O; then
+            echo "::error::the library check passed on an app without libkernel.dylib"
+            exit 1
+          fi
+          grep -q 'Resources/converter/x2t: @rpath/libkernel.dylib' reports/junit.xml
