@@ -4,6 +4,10 @@ Fast checks that a built Euro-Office artifact works: Docker images and deb/rpm p
 
 One command brings the artifact up and runs the shared checks against it, the same locally and in CI.
 
+![Smoke test structure](docs/structure.svg)
+
+To update the diagram, edit `docs/structure.json` (the distro matrix comes from `distros.json`) and run `npm run diagram`.
+
 ## Run locally
 
 Needs Node.js 22 or later and Docker. Containers get `--memory 4g` and are removed afterwards.
