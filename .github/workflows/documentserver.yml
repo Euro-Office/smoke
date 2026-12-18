@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Euro-Office contributors
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# Tests this repo against the published artifacts. Pull requests run the
-# latest release (images and the Ubuntu deb) and an image the checks must
-# fail on; the daily and manual runs add the nightly images and the other
-# distros. Jobs run one after another: the shared runners are small.
+# Runs the checks against the published DocumentServer artifacts. Pull
+# requests run the latest release (the images on both arches and the Ubuntu
+# deb) and an image the checks must fail on; the daily and manual runs add the
+# nightly images and the release packages on every distro and arch in
+# distros.json.
 
 name: DocumentServer
 
@@ -26,23 +27,34 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      contents: read
     outputs:
       tag: ${{ steps.urls.outputs.tag }}
       deb: ${{ steps.urls.outputs.deb }}
-      rpm: ${{ steps.urls.outputs.rpm }}
+      amd64: ${{ steps.urls.outputs.amd64 }}
+      arm64: ${{ steps.urls.outputs.arm64 }}
     steps:
-      - name: Find the latest release and its packages
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the latest release and its packages for distros.json
         id: urls
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           release=$(gh release view -R Euro-Office/DocumentServer --json tagName,assets)
-          assets=$(jq -r '.assets[].url' <<<"$release")
+          urls=$(jq -c '[.assets[].url]' <<<"$release")
+          matrix() {
+            jq -c --argjson urls "$urls" --arg arch "$1" '[.[] | select(.arch == $arch)
+              | (if .type == "deb" then "_\(.arch).deb" else ".\({amd64: "x86_64", arm64: "aarch64"}[.arch]).rpm" end) as $suffix
+              | . + {artifact: ($urls | map(select(endswith($suffix))) | first)}]' distros.json
+          }
           {
             echo "tag=$(jq -r .tagName <<<"$release")"
-            echo "deb=$(grep -m1 '_amd64\.deb$' <<<"$assets")"
-            echo "rpm=$(grep -m1 '\.x86_64\.rpm$' <<<"$assets")"
+            echo "deb=$(jq -r '.[] | select(endswith("_amd64.deb"))' <<<"$urls")"
+            echo "amd64=$(matrix amd64)"
+            echo "arm64=$(matrix arm64)"
           } >> "$GITHUB_OUTPUT"
 
   # The checks must fail on the bug they were written for: a converter
@@ -78,6 +90,10 @@ jobs:
   image:
     needs: [regression, release]
     if: ${{ !cancelled() && needs.release.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
@@ -85,6 +101,7 @@ jobs:
     with:
       target: image
       artifact: ghcr.io/euro-office/documentserver:${{ needs.release.outputs.tag }}
+      arch: ${{ matrix.arch }}
       smoke-ref: ${{ github.sha }}
 
   cluster-docs:
@@ -121,8 +138,9 @@ jobs:
       max-parallel: 1
       matrix:
         include:
-          - { image: documentserver, no-server: false }
-          - { image: cluster-docs, no-server: true }
+          - { image: documentserver, no-server: false, arch: amd64 }
+          - { image: documentserver, no-server: false, arch: arm64 }
+          - { image: cluster-docs, no-server: true, arch: amd64 }
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
@@ -131,25 +149,47 @@ jobs:
       target: image
       artifact: ghcr.io/euro-office/${{ matrix.image }}:nightly
       no-server: ${{ matrix.no-server }}
+      arch: ${{ matrix.arch }}
       smoke-ref: ${{ github.sha }}
 
-  packages:
+  # The release packages on every distro in distros.json, one job per arch,
+  # on GitHub-hosted runners (see smoke.yml), a few legs at once.
+  packages-amd64:
+    name: packages-amd64 (${{ matrix.tier }} ${{ matrix.distro }})
     needs: [nightly, release]
     if: ${{ !cancelled() && needs.release.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 4
       matrix:
-        include:
-          - { distro: 'ubuntu:26.04', type: deb }
-          - { distro: 'debian:13', type: deb }
-          - { distro: 'fedora:43', type: rpm }
+        include: ${{ fromJSON(needs.release.outputs.amd64) }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
       packages: read
     with:
       target: package
-      artifact: ${{ needs.release.outputs[matrix.type] }}
+      artifact: ${{ matrix.artifact }}
       distro: ${{ matrix.distro }}
+      arch: ${{ matrix.arch }}
+      smoke-ref: ${{ github.sha }}
+
+  packages-arm64:
+    name: packages-arm64 (${{ matrix.tier }} ${{ matrix.distro }})
+    needs: [release]
+    if: ${{ !cancelled() && needs.release.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.release.outputs.arm64) }}
+    uses: $/.github/workflows/smoke.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      target: package
+      artifact: ${{ matrix.artifact }}
+      distro: ${{ matrix.distro }}
+      arch: ${{ matrix.arch }}
       smoke-ref: ${{ github.sha }}
