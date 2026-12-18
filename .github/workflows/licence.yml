@@ -20,9 +20,9 @@ name: Licence notices
 
 on:
   pull_request:
-    branches: [$default-branch, 'stable-*']
+    branches: [main, 'stable-*']
   push:
-    branches: [$default-branch, 'stable-*']
+    branches: [main, 'stable-*']
 
 permissions:
   contents: read
