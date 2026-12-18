@@ -32,8 +32,8 @@
 <text x="660" y="194" class="col" text-anchor="start">RUNS ON · TIME PER RUN</text>
 <rect x="20" y="204" width="250" height="134" rx="10" class="card edge-done"/>
 <text x="36" y="230" class="h2" text-anchor="start">image</text>
-<rect x="197.335" y="214" width="60.665" height="20" rx="10" class="pill-done"/>
-<text x="227.6675" y="228" class="pt pt-done" text-anchor="middle">smoke#1</text>
+<rect x="203.43" y="214" width="54.57" height="20" rx="10" class="pill-done"/>
+<text x="230.715" y="228" class="pt pt-done" text-anchor="middle">v0.1.0</text>
 <text x="36" y="254" class="b" text-anchor="start">docker run --memory 4g</text>
 <text x="36" y="273" class="b" text-anchor="start">standalone documentserver</text>
 <text x="36" y="292" class="b" text-anchor="start">cluster-docs: no-server checks</text>
@@ -124,7 +124,7 @@
 <text x="227.6675" y="826" class="pt pt-plan" text-anchor="middle">planned</text>
 <text x="36" y="852" class="b" text-anchor="start">kind cluster in Docker</text>
 <text x="36" y="871" class="b" text-anchor="start">Kubernetes-Docs Helm chart</text>
-<text x="36" y="890" class="b" text-anchor="start">after smoke#1 merges</text>
+<text x="36" y="890" class="b" text-anchor="start">after smoke#2 merges</text>
 <line x1="270" y1="858" x2="296" y2="858" class="arr" marker-end="url(#ah)"/>
 <rect x="300" y="802" width="330" height="112" rx="10" class="card"/>
 <path d="M314 824 l4 4 l8 -9" class="tick"/>
@@ -163,11 +163,11 @@
 <rect x="527.48" y="1004" width="62.52" height="20" rx="6" class="chip-prog"/>
 <text x="558.74" y="1018" class="chip" text-anchor="middle">SLES 16</text>
 <text x="36" y="1044" class="tier tier-plan" text-anchor="start">investigating</text>
-<rect x="150" y="1030" width="272.4" height="20" rx="6" class="chip-plan"/>
-<text x="286.2" y="1044" class="chip" text-anchor="middle">Rocky / Alma / RHEL 9 (needs GLIBC_2.35)</text>
+<rect x="150" y="1030" width="266.04" height="20" rx="6" class="chip-plan"/>
+<text x="283.02" y="1044" class="chip" text-anchor="middle">Rocky / Alma / RHEL 9 (fix in core#630)</text>
 <text x="36" y="1082" class="m" text-anchor="start">full matrix ≈ 22 legs × ~4 min: amd64 in sequence on the shared pool (~45 min), arm64 in parallel</text>
 <circle cx="26" cy="1118" r="5" class="dot-done"/>
-<text x="38" y="1123" class="m" text-anchor="start">draft PR</text>
+<text x="38" y="1123" class="m" text-anchor="start">shipped or PR open</text>
 <circle cx="126" cy="1118" r="5" class="dot-prog"/>
 <text x="138" y="1123" class="m" text-anchor="start">in progress</text>
 <circle cx="226" cy="1118" r="5" class="dot-plan"/>
