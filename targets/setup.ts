@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { basename, join } from 'node:path';
 import type { Target } from '../lib/docker';
 import { startImage } from './image';
+import { startPackage } from './package';
 
 /**
  * Playwright global setup: serves the fixtures to the container, brings up the
@@ -11,7 +12,7 @@ import { startImage } from './image';
  * The returned function is the teardown.
  */
 export default async function setup() {
-  const { SMOKE_TARGET: target, SMOKE_ARTIFACT: artifact = '' } = process.env;
+  const { SMOKE_TARGET: target, SMOKE_ARTIFACT: artifact = '', SMOKE_DISTRO: distro = '' } = process.env;
   mkdirSync('reports', { recursive: true });
 
   // The server fetches its input by URL, so the fixtures need an address the
@@ -28,6 +29,7 @@ export default async function setup() {
   let started: Target;
   try {
     if (target === 'image') started = startImage(artifact);
+    else if (target === 'package') started = startPackage(artifact, distro);
     else throw new Error(`unknown SMOKE_TARGET "${target}", run through bin/smoke.mjs`);
   } catch (e) {
     fixtures.close();
