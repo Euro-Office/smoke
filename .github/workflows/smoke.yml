@@ -38,6 +38,11 @@ on:
         required: false
         type: string
         default: ''
+      arch:
+        description: 'amd64 or arm64: the runner architecture, which the image or package must match'
+        required: false
+        type: string
+        default: amd64
       no-server:
         description: 'The image serves nothing on port 80 (cluster-docs): run the file checks only'
         required: false
@@ -49,13 +54,16 @@ on:
         type: string
         # The release of this file. Each release commit sets it to its own
         # tag, see README "Releasing"; main runs main until the first release.
-        default: v0.1.0
+        default: main
 
 permissions: {}
 
 jobs:
   smoke:
-    runs-on: ubuntu-latest
+    # GitHub-hosted for packages: systemd needs a privileged container, which
+    # the org's self-hosted runners (LXD containers, also labelled
+    # ubuntu-latest) can't give
+    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || inputs.target == 'package' && 'ubuntu-26.04' || 'ubuntu-latest' }}
     timeout-minutes: 45
     permissions:
       contents: read
