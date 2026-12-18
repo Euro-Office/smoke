@@ -1,0 +1,52 @@
+#!/usr/bin/env node
+// Brings up one artifact (the target) and runs the shared checks against it.
+// Arguments after "--" go to Playwright, e.g. -- --grep ldd
+import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const usage = `Usage:
+  smoke image   --artifact <image ref> [-- <playwright args>]
+  smoke package --artifact <path or URL of a .deb/.rpm> --distro <image, e.g. ubuntu:24.04> [-- <playwright args>]`;
+
+const argv = process.argv.slice(2);
+const dashes = argv.indexOf('--');
+const own = dashes === -1 ? argv : argv.slice(0, dashes);
+const passThrough = dashes === -1 ? [] : argv.slice(dashes + 1);
+
+let parsed;
+try {
+  parsed = parseArgs({
+    args: own,
+    allowPositionals: true,
+    options: { artifact: { type: 'string' }, distro: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+  });
+} catch (e) {
+  console.error(`${e.message}\n\n${usage}`);
+  process.exit(2);
+}
+const { values, positionals } = parsed;
+const [target] = positionals;
+const valid =
+  positionals.length === 1 &&
+  values.artifact &&
+  (target === 'image' || (target === 'package' && values.distro));
+if (values.help || !valid) {
+  console.error(usage);
+  process.exit(values.help ? 0 : 2);
+}
+
+const result = spawnSync('npx', ['playwright', 'test', ...passThrough], {
+  cwd: fileURLToPath(new URL('..', import.meta.url)),
+  stdio: 'inherit',
+  env: {
+    ...process.env,
+    SMOKE_TARGET: target,
+    // a package path is relative to where smoke was called, not to this repo
+    SMOKE_ARTIFACT:
+      target === 'package' && !/^https?:\/\//.test(values.artifact) ? resolve(values.artifact) : values.artifact,
+    SMOKE_DISTRO: values.distro ?? '',
+  },
+});
+process.exit(result.status ?? 1);
