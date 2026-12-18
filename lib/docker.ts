@@ -21,12 +21,14 @@ export function sh(container: string, script: string, user?: string): { code: nu
   return { code: r.status, out: r.stdout + r.stderr };
 }
 
-/** The install root of the server, e.g. /var/www/euro-office/documentserver (the brand decides the middle part). */
-export function serverRoot(container: string): string {
-  const { code, out } = sh(container, 'ls -d /var/www/*/documentserver');
-  if (code !== 0) throw new Error(`no /var/www/*/documentserver in ${container}: ${out}`);
-  return out.trim().split('\n')[0];
-}
+/**
+ * find arguments for the files the image adds to the OS: everything outside
+ * the system directories, the product wherever it lives (/var/www, /opt, ...).
+ */
+export const productFiles =
+  'find / -xdev \\( -path /proc -o -path /sys -o -path /dev -o -path /run -o -path /tmp -o -path /etc ' +
+  '-o -path /usr -o -path /lib -o -path /lib32 -o -path /lib64 -o -path /bin -o -path /sbin ' +
+  '-o -path /var/lib -o -path /var/cache -o -path /var/log \\) -prune -o -type f';
 
 export const containerName = () => `smoke-${Date.now().toString(36)}-${process.pid}`;
 
