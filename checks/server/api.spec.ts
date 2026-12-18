@@ -8,7 +8,7 @@ test.describe.configure({ mode: 'serial' });
 let url: string;
 test.beforeAll(() => {
   url = process.env.SMOKE_URL ?? '';
-  test.skip(!url, 'this target starts no server, static checks only');
+  test.skip(!url, 'nothing answers HTTP on port 80, file checks only');
 });
 
 test('healthcheck reports true', async ({ request }) => {
