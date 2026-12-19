@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { lstatSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { desktopLeg } from '../lib/known-issues';
 
 /**
  * Playwright global setup of the desktop target: installs the desktop editors
@@ -11,9 +12,13 @@ import { basename, join } from 'node:path';
  * - SMOKE_APP: the installed app, macOS: the .app bundle, else its directory
  * - SMOKE_APP_EXE: the executable to launch
  * - SMOKE_APP_LAUNCH: macOS: the bundle to launch, see isolate()
+ * - SMOKE_DISTRO, SMOKE_PACKAGE_VERSION: the leg and version for known-issues.json
  */
 export default async function setup() {
   const { SMOKE_ARTIFACT: artifact = '' } = process.env;
+  const { leg, version } = desktopLeg(basename(artifact), process.platform, process.arch);
+  process.env.SMOKE_DISTRO = leg;
+  process.env.SMOKE_PACKAGE_VERSION = version;
   mkdirSync('reports', { recursive: true });
   // RUNNER_TEMP: a long path on Windows, tmpdir() is 8.3 there (RUNNER~1)
   const tmp = mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), 'smoke-desktop-'));

@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 Euro-Office contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The daily desktop run for the README badges: desktopeditors.yml on the
+# builds of DesktopEditors main, each leg falling back to the latest release
+# (labelled "(release)") until Euro-Office/smoke#17. A manual run on main
+# refreshes the badges.
+
+name: Desktop daily
+
+on:
+  # a change to this caller tests itself; the badges only come from main
+  pull_request:
+    paths:
+      - .github/workflows/desktop-daily.yml
+      - scripts/push-badges.sh
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  desktop:
+    # scripts/matrix.mjs reads the leg names for the README badges
+    uses: ./.github/workflows/desktopeditors.yml
+    permissions:
+      contents: read
+    with:
+      builds: main
+      smoke-ref: ${{ github.sha }}
+
+  # One shields.io endpoint per desktop cell of the README status table, see
+  # documentserver.yml
+  badges:
+    needs: [desktop]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      checks: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Write the badges
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          # known: see "Report known issues"; release: see "Pick the build of DesktopEditors main"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --paginate \
+            --jq '.jobs[] | select(.name | startswith("desktop / desktop (")) | {id, name, conclusion}' |
+            while read -r job; do
+              titles=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$(jq .id <<<"$job")/annotations" --jq '[.[].title]')
+              jq -c --argjson t "$titles" '. + {known: ($t | index("known issue") != null),
+                source: (if ($t | index("release fallback")) then "release" else "main" end)}' <<<"$job"
+            done > "$RUNNER_TEMP/jobs.jsonl"
+          node scripts/matrix.mjs desktop-badges "$RUNNER_TEMP/jobs.jsonl" "$RUNNER_TEMP/badges"
+      - name: Push them to the badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: scripts/push-badges.sh "$RUNNER_TEMP/badges" "desktop badges of run $RUN_ID"

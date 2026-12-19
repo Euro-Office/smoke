@@ -2,10 +2,13 @@ import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, openSync, readSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import { known, remindFixed } from '../../lib/known-check';
 
 // The installed files: signature and that every binary finds its libraries.
 // SMOKE_SIGNED (smoke desktop --signed) makes a missing signature fail; without
 // it the result is only reported, the euro-office brand ships unsigned.
+
+test.afterEach(remindFixed());
 
 const app = () => process.env.SMOKE_APP!;
 const signed = !!process.env.SMOKE_SIGNED;
@@ -35,12 +38,10 @@ function magic(file: string): string {
 const KNOWN_MISSING: [RegExp, string][] = [
   [/qsql\w+\.(so|dll)/i, 'Qt SQL driver for a database client the app does not use'],
   [/Qt6Quick3DSpatialAudiod?\./i, 'unused Qt module shipped without its dependencies'],
-  // ponytail: a finding, not optional: the deb's Depends lack these, the x64 runner image happens to have them
-  [
-    /libgstreamermediaplugin\.so: libgst(play|photography|gl)-1\.0/,
-    'not in the Depends of the deb (gstreamer plugins-bad)',
-  ],
 ];
+// Not in the Depends of the deb (gstreamer plugins-bad), a known issue on the
+// legs known-issues.json names; the x64 runner image happens to have them
+const GSTREAMER = /libgstreamermediaplugin\.so: libgst(play|photography|gl)-1\.0/;
 
 function expectAllFound(missing: string[], what: string) {
   const unknown = missing.filter((m) => {
@@ -190,6 +191,11 @@ test.describe('Linux', () => {
       const r = spawnSync('ldd', [file], { encoding: 'utf8', env: { ...process.env, LD_LIBRARY_PATH: libraryPath } });
       for (const [, lib] of r.stdout.matchAll(/^\s*(\S+) => not found/gm)) missing.push(`${basename(file)}: ${lib}`);
     }
-    expectAllFound(missing, 'libraries ldd does not find');
+    expectAllFound(
+      missing.filter((m) => !GSTREAMER.test(m)),
+      'libraries ldd does not find',
+    );
+    known();
+    expect(missing.filter((m) => GSTREAMER.test(m)), 'GStreamer libraries the deb does not depend on').toEqual([]);
   });
 });

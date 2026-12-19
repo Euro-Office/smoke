@@ -4,11 +4,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cellOf, message, status } from './matrix.mjs';
+import { cellOf, desktops, message, status } from './matrix.mjs';
 
 test('maps the job names of documentserver.yml to badge cells', () => {
   assert.equal(cellOf('packages-amd64 (supported ubuntu:24.04) / smoke'), 'package-ubuntu-24.04-amd64');
@@ -19,6 +19,9 @@ test('maps the job names of documentserver.yml to badge cells', () => {
   assert.equal(cellOf('nightly (cluster-docs amd64) / smoke'), 'image-cluster-docs-amd64');
   assert.equal(cellOf('helm-nightly / smoke'), 'helm-docs-amd64');
   assert.equal(cellOf('helm / smoke'), undefined);
+  assert.equal(cellOf('desktop / desktop (windows amd64)'), 'desktop-windows-amd64');
+  assert.equal(cellOf('desktop / desktop (linux arm64)'), 'desktop-linux-arm64');
+  assert.equal(cellOf('desktop (linux arm64)'), undefined);
   assert.equal(cellOf('release'), undefined);
 });
 
@@ -55,4 +58,42 @@ test('labels the package badges of a run that tested the release', () => {
   assert.equal(badge('package-ubuntu-24.04-arm64').message, 'failing (release)');
   assert.equal(badge('package-debian-12-amd64').message, 'unknown (release)');
   assert.equal(badge('image-documentserver-amd64').message, 'passing');
+});
+
+test('the desktop cells are the legs of desktopeditors.yml', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/desktopeditors.yml', import.meta.url), 'utf8');
+  const legs = [...workflow.matchAll(/platform: (\w+), arch: (\w+)/g)].map((m) => `${m[1]} ${m[2]}`).sort();
+  assert.deepEqual(legs, desktops.flatMap(({ os, arches }) => arches.map((a) => `${os} ${a}`)).sort());
+});
+
+test('desktop badges: only the desktop cells, each labelled by its own source', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'badges-'));
+  const jobs = join(dir, 'jobs.jsonl');
+  writeFileSync(
+    jobs,
+    [
+      { name: 'desktop / desktop (windows amd64)', conclusion: 'success', known: true, source: 'main' },
+      { name: 'desktop / desktop (linux arm64)', conclusion: 'success', known: true, source: 'release' },
+      { name: 'desktop / desktop (macos arm64)', conclusion: 'failure', known: false, source: 'release' },
+    ]
+      .map((j) => JSON.stringify(j))
+      .join('\n'),
+  );
+  const script = fileURLToPath(new URL('matrix.mjs', import.meta.url));
+  execFileSync('node', [script, 'desktop-badges', jobs, join(dir, 'desktop')]);
+  const badge = (sub, id) => JSON.parse(readFileSync(join(dir, sub, `${id}.json`), 'utf8'));
+  assert.deepEqual(readdirSync(join(dir, 'desktop')).sort(), [
+    'desktop-linux-amd64.json',
+    'desktop-linux-arm64.json',
+    'desktop-macos-arm64.json',
+    'desktop-windows-amd64.json',
+    'desktop-windows-arm64.json',
+  ]);
+  assert.equal(badge('desktop', 'desktop-windows-amd64').message, 'known issue');
+  assert.equal(badge('desktop', 'desktop-linux-arm64').message, 'known issue (release)');
+  assert.equal(badge('desktop', 'desktop-macos-arm64').message, 'failing (release)');
+  assert.equal(badge('desktop', 'desktop-windows-arm64').message, 'unknown');
+  // the DocumentServer run leaves the desktop cells alone
+  execFileSync('node', [script, 'badges', jobs, join(dir, 'server'), 'main']);
+  assert.ok(!readdirSync(join(dir, 'server')).some((f) => f.startsWith('desktop-')));
 });

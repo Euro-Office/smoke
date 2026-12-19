@@ -3,6 +3,7 @@ import { copyFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '../../lib/cdp';
 import { App, captureScreen, editorEval, waitFor, zipText } from '../../lib/desktop';
+import { known, remindFixed } from '../../lib/known-check';
 
 // Open a file the way the OS hands it over, type through the DevTools input
 // API (as a keyboard would), save, quit, and find the text in the saved file.
@@ -10,6 +11,8 @@ import { App, captureScreen, editorEval, waitFor, zipText } from '../../lib/desk
 
 let app: App | undefined;
 let page: Page | undefined;
+
+test.afterEach(remindFixed());
 
 test.afterEach(async ({}, testInfo) => {
   // after a timeout the hook would get none left for the attachments
@@ -61,13 +64,8 @@ for (const [format, commit] of [
     await test.step('quit', async () => {
       page!.close();
       page = undefined;
-      if (process.platform === 'win32' && format === 'xlsx') {
-        // known: fails here once it quits, then drop this branch
-        const known = 'editors.exe ignores the window close (taskkill) after saving an xlsx';
-        test.info().annotations.push({ type: 'known-bug', description: known });
-        await expect(app!.quit(), known).rejects.toThrow(/editors\.exe to exit/);
-        return;
-      }
+      // Windows: an xlsx doesn't close after saving, see known-issues.json
+      known();
       expect(await app!.quit(), 'exit code').toBe(0);
     });
   });

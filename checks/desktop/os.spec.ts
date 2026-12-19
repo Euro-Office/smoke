@@ -57,6 +57,11 @@ test.describe('macOS', () => {
     const feed = await (await fetch(plist.SUFeedURL)).text();
     const versions = [...feed.matchAll(/<sparkle:shortVersionString>([^<]+)</g)].map((m) => m[1]);
     expect(versions.length, plist.SUFeedURL).toBeGreaterThan(0);
+    // builds of no tag (main) check the updater-test pre-release, which is only published by hand
+    if (plist.SUFeedURL.includes('/releases/download/updater-test/')) {
+      test.info().annotations.push({ type: 'updater-test feed', description: `${plist.SUFeedURL} offers ${versions.join(', ')}` });
+      return;
+    }
     const newest = versions.sort(compareVersions).pop()!;
     expect(compareVersions(newest, plist.CFBundleShortVersionString), `feed ${newest}`).toBeGreaterThanOrEqual(0);
   });

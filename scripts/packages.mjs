@@ -10,6 +10,9 @@
 //   node scripts/packages.mjs pick <arch> <artifacts.json> [run-id]
 //                         "<run id> <head sha>" of the artifact packages-<arch>, or nothing
 //   node scripts/packages.mjs fallback <source> <amd64 pick> <arm64 pick>   the source to install
+//   node scripts/packages.mjs newest <name> <branch> <artifacts.json>
+//                         "<run id> <head sha>" of the newest artifact of that branch, or nothing
+//                         (desktopeditors.yml: the builds of DesktopEditors main)
 
 /** The weekly cron of documentserver.yml that installs the release packages. */
 export const weekly = '0 12 * * 1';
@@ -25,35 +28,38 @@ export function source(event, schedule, input) {
 }
 
 /**
- * The newest unexpired packages-<arch> artifact of the given DocumentServer
- * run, else of its nightly: the nightly branch, pushed to DocumentServer itself.
+ * The newest unexpired artifact of the given name: of the given run, else of
+ * the branch, pushed to the repository itself (no fork's branch of that name).
  */
-export function pick(artifacts, arch, runId) {
+export function newest(artifacts, name, branch, runId) {
   return artifacts
     .filter(
       (a) =>
-        a.name === `packages-${arch}` &&
+        a.name === name &&
         !a.expired &&
         (runId
           ? String(a.workflow_run.id) === String(runId)
-          : a.workflow_run.head_branch === nightly && a.workflow_run.head_repository_id === a.workflow_run.repository_id),
+          : a.workflow_run.head_branch === branch && a.workflow_run.head_repository_id === a.workflow_run.repository_id),
     )
     .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
 }
+
+/** The newest packages-<arch> of the given DocumentServer run, else of its nightly. */
+export const pick = (artifacts, arch, runId) => newest(artifacts, `packages-${arch}`, nightly, runId);
 
 /** main without packages for every arch falls back to the release; a given run id never does. */
 export const fallback = (source, amd64, arm64) => (source === 'main' && !(amd64 && arm64) ? 'release' : source);
 
 if (process.argv[1] === import.meta.filename) {
   const [mode, ...args] = process.argv.slice(2);
+  const { readFileSync } = await import('node:fs');
+  const print = (a) => a && console.log(a.workflow_run.id, a.workflow_run.head_sha);
   if (mode === 'source') console.log(source(...args));
-  else if (mode === 'pick') {
-    const { readFileSync } = await import('node:fs');
-    const a = pick(JSON.parse(readFileSync(args[1], 'utf8')), args[0], args[2]);
-    if (a) console.log(a.workflow_run.id, a.workflow_run.head_sha);
-  } else if (mode === 'fallback') console.log(fallback(...args));
+  else if (mode === 'pick') print(pick(JSON.parse(readFileSync(args[1], 'utf8')), args[0], args[2]));
+  else if (mode === 'newest') print(newest(JSON.parse(readFileSync(args[2], 'utf8')), args[0], args[1]));
+  else if (mode === 'fallback') console.log(fallback(...args));
   else {
-    console.error('usage: packages.mjs source <event> <schedule> <input> | pick <arch> <artifacts.json> [run-id] | fallback <source> <amd64 pick> <arm64 pick>');
+    console.error('usage: packages.mjs source <event> <schedule> <input> | pick <arch> <artifacts.json> [run-id] | newest <name> <branch> <artifacts.json> | fallback <source> <amd64 pick> <arm64 pick>');
     process.exit(2);
   }
 }
