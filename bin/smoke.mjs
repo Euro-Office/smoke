@@ -10,7 +10,8 @@ const usage = `Usage:
   smoke image   --artifact <image ref> [--no-server] [-- <playwright args>]
   smoke package --artifact <path or URL of a .deb/.rpm> --distro <image, e.g. ubuntu:24.04>
                 [--e2e [--e2e-ref <DocumentServer commit or tag>]] [-- <playwright args>]
-  smoke desktop --artifact <path or URL of the .dmg/.exe/.deb for this OS> [--signed] [-- <playwright args>]`;
+  smoke desktop --artifact <path or URL of the .dmg/.exe/.deb for this OS> [--signed] [-- <playwright args>]
+  smoke helm    --artifact <chart: oci://..., .tgz URL or path> [--image-tag <tag>] [--set <key=value> ...] [-- <playwright args>]`;
 
 const argv = process.argv.slice(2);
 const dashes = argv.indexOf('--');
@@ -32,6 +33,9 @@ try {
       'e2e-ref': { type: 'string' },
       // desktop: the brand is signed (and notarized on macOS), fail if not
       signed: { type: 'boolean' },
+      // helm: the images' tag (images.tag), and more chart values
+      'image-tag': { type: 'string' },
+      set: { type: 'string', multiple: true },
       help: { type: 'boolean', short: 'h' },
     },
   });
@@ -44,8 +48,9 @@ const [target] = positionals;
 const valid =
   positionals.length === 1 &&
   values.artifact &&
-  (target === 'image' || target === 'desktop' || (target === 'package' && values.distro)) &&
+  (target === 'image' || target === 'desktop' || target === 'helm' || (target === 'package' && values.distro)) &&
   (target === 'package' || (!values.e2e && !values['e2e-ref'])) &&
+  (target === 'helm' || (!values['image-tag'] && !values.set)) &&
   (values.e2e || !values['e2e-ref']);
 if (values.help || !valid) {
   console.error(usage);
@@ -61,14 +66,16 @@ const result = spawnSync(process.execPath, [cli, 'test', ...config, ...passThrou
   env: {
     ...process.env,
     SMOKE_TARGET: target,
-    // a package path is relative to where smoke was called, not to this repo
+    // a package or chart path is relative to where smoke was called, not to this repo
     SMOKE_ARTIFACT:
-      target !== 'image' && !/^https?:\/\//.test(values.artifact) ? resolve(values.artifact) : values.artifact,
+      target !== 'image' && !/^(https?|oci):\/\//.test(values.artifact) ? resolve(values.artifact) : values.artifact,
     SMOKE_DISTRO: values.distro ?? '',
     SMOKE_NO_SERVER: values['no-server'] ? '1' : '',
     SMOKE_SIGNED: values.signed ? '1' : '',
     SMOKE_E2E: values.e2e ? '1' : '',
     SMOKE_E2E_REF: values['e2e-ref'] ?? '',
+    SMOKE_IMAGE_TAG: values['image-tag'] ?? '',
+    SMOKE_HELM_SET: JSON.stringify(values.set ?? []),
   },
 });
 process.exit(result.status ?? 1);

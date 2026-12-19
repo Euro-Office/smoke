@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { basename, join } from 'node:path';
 import type { Target } from '../lib/docker';
+import { startHelm } from './helm';
 import { startImage } from './image';
 import { startPackage } from './package';
 
@@ -30,6 +31,8 @@ export default async function setup() {
   try {
     if (target === 'image') started = startImage(artifact);
     else if (target === 'package') started = startPackage(artifact, distro);
+    else if (target === 'helm')
+      started = startHelm(artifact, process.env.SMOKE_IMAGE_TAG ?? '', JSON.parse(process.env.SMOKE_HELM_SET || '[]'));
     else throw new Error(`unknown SMOKE_TARGET "${target}", run through bin/smoke.mjs`);
   } catch (e) {
     fixtures.close();
