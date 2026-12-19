@@ -103,9 +103,11 @@ Package bugs the checks work around, so the rest of a leg still runs and shows a
 
 - A workaround only applies while the package still declares the dependency and its version is below `fixedIn`; from `fixedIn` on the plain install runs, so a bug that is still there fails the leg
 - A release that installs without the workaround, or passes the check from `fixedIn` on, fails with "remove the entry". Nightlies skip that
-- To drop an entry: delete it from `known-issues.json` and run `node scripts/matrix.mjs write`. CI checks this table against the file
+- To drop an entry: delete it from `known-issues.json`, run `node scripts/matrix.mjs write` and tick it off in the overview issue. CI checks this table against the file
 
 <!-- known-issues:start -->
+All findings and where they are tracked: [Euro-Office/smoke#13](https://github.com/Euro-Office/smoke/issues/13)
+
 | Issue | Legs | Problem | Workaround | Fixed in |
 | --- | --- | --- | --- | --- |
 | [Euro-Office/document-server-package@504cca3](https://github.com/Euro-Office/document-server-package/commit/504cca3c9bb4ea7e5a3f059a312d27db5f0c9791) | ubuntu:26.04 | the deb depends on libxml2, which Ubuntu 26.04 no longer has (the server bundles its own) | dummy-deb: no libxml2 | 9.3.10 |

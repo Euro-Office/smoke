@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { docker, sh } from '../../lib/docker';
-import { checkIssue } from '../../lib/known-issues';
+import { checkIssue, seeAlso } from '../../lib/known-issues';
 import { convert, healthy } from '../../lib/server';
 
 // How the packaged services behave under systemd: enabled, ordered after what
@@ -22,7 +22,7 @@ let backends: string[]; // database, broker, redis and nginx units on this host
  */
 function known() {
   const k = checkIssue(test.info().title, process.env.SMOKE_DISTRO ?? '', process.env.SMOKE_PACKAGE_VERSION ?? '');
-  if (k && !k.fixed) test.fail(true, `known issue: ${k.issue}`);
+  if (k && !k.fixed) test.fail(true, `known issue: ${seeAlso(k.issue)}`);
   if (k?.fixed && k.stale) test.info().annotations.push({ type: 'fixed known issue', description: k.id });
 }
 
