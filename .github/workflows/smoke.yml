@@ -12,6 +12,7 @@
 #       distro: ubuntu:24.04            # package target only
 #       e2e: true                       # package target: DocumentServer's @smoke e2e specs too
 #       e2e-ref: ${{ github.sha }}      # the DocumentServer commit of a nightly package
+#       image-tag: nightly              # helm target only, artifact is the chart
 #
 # The checks come from the same release as this file (smoke-ref below), so the
 # pin above is the only version to bump. The reports (JUnit, HTML, container
@@ -23,11 +24,11 @@ on:
   workflow_call:
     inputs:
       target:
-        description: 'image or package'
+        description: 'image, package or helm'
         required: true
         type: string
       artifact:
-        description: 'Image ref, package URL, or file (glob) in the artifact named by artifact-name'
+        description: 'Image ref, package URL, chart (oci:// or .tgz URL), or file (glob) in the artifact named by artifact-name'
         required: true
         type: string
       artifact-name:
@@ -45,6 +46,11 @@ on:
         required: false
         type: string
         default: amd64
+      image-tag:
+        description: 'helm: the tag of the chart images (images.tag), the chart default if empty'
+        required: false
+        type: string
+        default: ''
       no-server:
         description: 'The image serves nothing on port 80 (cluster-docs): run the file checks only'
         required: false
@@ -72,10 +78,10 @@ permissions: {}
 
 jobs:
   smoke:
-    # GitHub-hosted for packages: systemd needs a privileged container, which
-    # the org's self-hosted runners (LXD containers, also labelled
-    # ubuntu-latest) can't give
-    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || inputs.target == 'package' && 'ubuntu-26.04' || 'ubuntu-latest' }}
+    # GitHub-hosted for packages and helm: systemd and kind need a privileged
+    # container, which the org's self-hosted runners (LXD containers, also
+    # labelled ubuntu-latest) can't give. ubuntu-26.04 has kind, kubectl and helm
+    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || (inputs.target == 'package' || inputs.target == 'helm') && 'ubuntu-26.04' || 'ubuntu-latest' }}
     timeout-minutes: 60
     permissions:
       contents: read
@@ -130,8 +136,9 @@ jobs:
           NO_SERVER: ${{ inputs.no-server }}
           E2E: ${{ inputs.e2e }}
           E2E_REF: ${{ inputs.e2e-ref }}
+          IMAGE_TAG: ${{ inputs.image-tag }}
         run: |
-          echo "report=smoke-$(printf %s "$TARGET-$ARTIFACT-$DISTRO" | tr -c "A-Za-z0-9._-" -)" >> "$GITHUB_OUTPUT"
+          echo "report=smoke-$(printf %s "$TARGET-$ARTIFACT-$DISTRO$IMAGE_TAG" | tr -c "A-Za-z0-9._-" -)" >> "$GITHUB_OUTPUT"
           if [[ -n "$ARTIFACT_NAME" ]]; then
             dir=$RUNNER_TEMP/artifact
             file=$(find "$dir" -path "$dir/$ARTIFACT" -print -quit)
@@ -143,6 +150,7 @@ jobs:
           [[ "$NO_SERVER" != true ]] || args+=(--no-server)
           [[ "$E2E" != true ]] || args+=(--e2e)
           [[ -z "$E2E_REF" ]] || args+=(--e2e-ref "$E2E_REF")
+          [[ -z "$IMAGE_TAG" ]] || args+=(--image-tag "$IMAGE_TAG")
           npx smoke "$TARGET" "${args[@]}"
 
       # Expected failures (test.fail) that did fail: a notice the README status

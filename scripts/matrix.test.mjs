@@ -12,6 +12,8 @@ test('maps the job names of documentserver.yml to badge cells', () => {
     'package-registry.suse.com-bci-bci-base-16.0-arm64',
   );
   assert.equal(cellOf('nightly (cluster-docs amd64) / smoke'), 'image-cluster-docs-amd64');
+  assert.equal(cellOf('helm-nightly / smoke'), 'helm-docs-amd64');
+  assert.equal(cellOf('helm / smoke'), undefined);
   assert.equal(cellOf('release'), undefined);
 });
 
