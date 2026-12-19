@@ -64,7 +64,7 @@ on:
       smoke-ref:
         description: 'Ref of Euro-Office/smoke to run the checks from'
         type: string
-        default: main
+        default: v0.3.0
 
 permissions: {}
 
