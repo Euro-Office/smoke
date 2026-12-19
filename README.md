@@ -10,7 +10,7 @@ To update the diagram, edit `docs/structure.json` (the distro matrix comes from 
 
 ## Status
 
-The daily run of the packages DocumentServer's nightly built from main and of the nightly images, from [`distros.json`](distros.json). While the nightly keeps no packages, the daily run falls back to the latest release packages until [#17](https://github.com/Euro-Office/smoke/issues/17), with a warning in the run, and their badges say so, e.g. "passing (release)". The release packages run weekly on the same distros, for distro-side drift (new base images or dependencies), and show in the [workflow runs](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule), not here. `supported` are the distros of the install docs, `candidate` others worth knowing about. A leg with expected failures (known issues, `test.fail`) shows as "known issue", one that didn't run as "unknown".
+The daily run of the packages DocumentServer's nightly built from main and of the nightly images, from [`distros.json`](distros.json). While the nightly keeps no packages, the daily run falls back to the latest release packages until [#17](https://github.com/Euro-Office/smoke/issues/17), with a warning in the run, and their badges say so, e.g. "passing (release)". The release packages run weekly on the same distros, for distro-side drift (new base images or dependencies), and show in the [workflow runs](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule), not here. The desktop editors come from the daily run of [`desktop-daily.yml`](.github/workflows/desktop-daily.yml): the builds of DesktopEditors main, or, for a leg without one, the latest release, labelled the same way. `supported` are the distros of the install docs, `candidate` others worth knowing about. A leg with expected failures (known issues, `test.fail`) shows as "known issue", one that didn't run as "unknown".
 
 <!-- status:start -->
 **Supported packages**
@@ -46,6 +46,14 @@ The daily run of the packages DocumentServer's nightly built from main and of th
 | Chart | amd64 | arm64 |
 | --- | --- | --- |
 | docs (Kubernetes-Docs main) | [![helm-docs-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/helm-docs-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |  |
+
+**Desktop editors of DesktopEditors main**
+
+| Package | amd64 | arm64 |
+| --- | --- | --- |
+| Windows (.exe) | [![desktop-windows-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/desktop-windows-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/desktop-daily.yml?query=event%3Aschedule) | [![desktop-windows-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/desktop-windows-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/desktop-daily.yml?query=event%3Aschedule) |
+| macOS (.dmg) |  | [![desktop-macos-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/desktop-macos-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/desktop-daily.yml?query=event%3Aschedule) |
+| Linux (.deb) | [![desktop-linux-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/desktop-linux-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/desktop-daily.yml?query=event%3Aschedule) | [![desktop-linux-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/desktop-linux-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/desktop-daily.yml?query=event%3Aschedule) |
 <!-- status:end -->
 
 ## Run locally
@@ -99,7 +107,7 @@ Known package bugs come from [`known-issues.json`](known-issues.json), see [Know
 
 ## Known issues
 
-Package bugs the checks work around, so the rest of a leg still runs and shows as "known issue". Each entry is either a workaround of the install (`dummy-deb`: an empty package of the name, what `equivs` would build; `rpm-nodeps`: the requirements with the distro's names, then `rpm -i --nodeps` as the install docs do) or a check that is an expected failure:
+Package and desktop bugs the checks work around, so the rest of a leg still runs and shows as "known issue". Desktop entries name their legs as `<os>[:<arch>]`, e.g. `windows` or `linux:arm64`, and are expected failures of a check. Each entry is either a workaround of the install (`dummy-deb`: an empty package of the name, what `equivs` would build; `rpm-nodeps`: the requirements with the distro's names, then `rpm -i --nodeps` as the install docs do) or a check that is an expected failure:
 
 - A workaround only applies while the package still declares the dependency and its version is below `fixedIn`; from `fixedIn` on the plain install runs, so a bug that is still there fails the leg
 - An entry that no longer shows (a check that passes, or a package that installs without the workaround) passes the leg with a "set fixedIn or remove the entry" warning, so it still shows as "known issue". From `fixedIn` on, only releases warn: a nightly past it tells nothing new
@@ -116,6 +124,8 @@ All findings and where they are tracked: [Euro-Office/smoke#13](https://github.c
 | [Euro-Office/document-server-package#55](https://github.com/Euro-Office/document-server-package/issues/55) | registry.suse.com/bci/bci-base:16.0 | the rpm requires certbot and xorg-x11-server-Xvfb, which SLES BCI doesn't have | rpm-nodeps: no certbot, no xorg-x11-server-Xvfb | open |
 | [Euro-Office/document-server-package#53](https://github.com/Euro-Office/document-server-package/issues/53) | fedora | the rpm needs the manual nginx edits of the install docs | expected failure of "nginx serves the server without manual edits" | open |
 | [Euro-Office/document-server-package#54](https://github.com/Euro-Office/document-server-package/issues/54) | every package | the ds-* units are ordered after redis-server.service only, Restart=always hides it | expected failure of "the services start after the database, broker and redis" | open |
+| [Euro-Office/smoke#13](https://github.com/Euro-Office/smoke/issues/13) | windows | closing the window after saving an xlsx does nothing (docx closes) | expected failure of "opens, edits and saves a xlsx" | open |
+| [Euro-Office/DesktopEditors#515](https://github.com/Euro-Office/DesktopEditors/issues/515) | linux:arm64 | the arm64 deb doesn't depend on the GStreamer libraries its media plugin links | expected failure of "every ELF file finds its libraries" | open |
 <!-- known-issues:end -->
 
 ## Desktop
@@ -130,7 +140,7 @@ npx smoke desktop --artifact https://github.com/Euro-Office/DesktopEditors/relea
 - Edit: opens a docx and an xlsx the way the OS hands them over (Launch Services on macOS, the command line elsewhere), types through the DevTools protocol, saves, quits, and finds the text in the saved file. The app's CEF (Chrome 109) only lists its pages under `/json/list`, so `lib/cdp.ts` talks to them over a raw WebSocket instead of Playwright's `connectOverCDP`
 - OS integration: macOS Info.plist types and the `oo-office` scheme, their Launch Services claims after `lsregister -f` (the default apps must stay as they were), the Sparkle feed offers this version or newer. Windows `OpenWithProgids` and the URL protocol in the registry. Linux `.desktop` file (`desktop-file-validate`, MIME types, scheme) and `xdg-mime` defaults
 
-Each launch gets a temp home (`HOME`, `CFFIXED_USER_HOME`, `APPDATA`/`LOCALAPPDATA`), so `settings.xml`, which keeps the launch switches, starts empty. At its first start the app adds `asc-desktop-crypto-key` to the default keychain, on the main thread: each temp home gets its own unlocked keychain as the default (`security` runs with `HOME` set to it, so the real default keychain and search list stay as they are); `SMOKE_KEYCHAINS` overrides it with a folder that is linked as `Library/Keychains`. On a Mac outside CI the launched copy gets its own bundle id (`<id>.smoke`, re-signed ad hoc): macOS keeps preferences per bundle id in the real home, and an installed Euro-Office keeps its own. `.github/workflows/desktopeditors.yml` runs Windows (x64, arm64), macOS and Linux (deb amd64, arm64) against a release of Euro-Office/DesktopEditors or nextcloud-releases/Office-DesktopEditors; the signed Nextcloud Office builds must pass the signature checks.
+Each launch gets a temp home (`HOME`, `CFFIXED_USER_HOME`, `APPDATA`/`LOCALAPPDATA`), so `settings.xml`, which keeps the launch switches, starts empty. At its first start the app adds `asc-desktop-crypto-key` to the default keychain, on the main thread: each temp home gets its own unlocked keychain as the default (`security` runs with `HOME` set to it, so the real default keychain and search list stay as they are); `SMOKE_KEYCHAINS` overrides it with a folder that is linked as `Library/Keychains`. On a Mac outside CI the launched copy gets its own bundle id (`<id>.smoke`, re-signed ad hoc): macOS keeps preferences per bundle id in the real home, and an installed Euro-Office keeps its own. `.github/workflows/desktopeditors.yml` runs Windows (x64, arm64), macOS and Linux (deb amd64, arm64) against a release of Euro-Office/DesktopEditors or nextcloud-releases/Office-DesktopEditors; the signed Nextcloud Office builds must pass the signature checks. With `builds: main`, as [`desktop-daily.yml`](.github/workflows/desktop-daily.yml) runs it daily on main for the badges, it tests the builds of DesktopEditors main instead: the newest `<os>-packages-euro-office-<arch>` artifact of its build workflow on main, kept three days. A leg without one tests the latest release, with a warning in the run and "(release)" on its badge, until [#17](https://github.com/Euro-Office/smoke/issues/17).
 
 ## In CI
 

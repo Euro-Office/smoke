@@ -32,9 +32,9 @@
     },
     {
       "name": "desktop", "label": "available", "status": "done",
-      "brings": ["install the release build", "raw CDP on port 9333", "throwaway keychain on macOS"],
+      "brings": ["main build, else the release", "raw CDP on port 9333", "throwaway keychain on macOS"],
       "checks": ["signature: codesign / signtool", "libraries: otool · ldd · objdump", "CDP: open, type, save, reopen", "OS: file types, URL scheme, open-with"],
-      "runs": ["Windows x64 + arm64", "macOS arm64", "Linux deb · rpm planned"]
+      "runs": ["daily: main, else release", "Windows x64 + arm64, macOS", "Linux deb · rpm planned"]
     },
     {
       "name": "helm", "label": "available", "status": "done",

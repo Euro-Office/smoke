@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { fallback, nightly, pick, source, weekly } from './packages.mjs';
+import { fallback, newest, nightly, pick, source, weekly } from './packages.mjs';
 
 test('the daily run installs main, the weekly run the release', () => {
   const workflow = readFileSync(new URL('../.github/workflows/documentserver.yml', import.meta.url), 'utf8');
@@ -65,4 +65,23 @@ test('prints the run id and head commit for the workflow', () => {
   const cli = (...args) => execFileSync('node', [fileURLToPath(new URL('packages.mjs', import.meta.url)), 'pick', ...args], { encoding: 'utf8' });
   assert.equal(cli('amd64', file), '7 abc\n');
   assert.equal(cli('arm64', file), '');
+});
+
+test('picks the newest unexpired build of DesktopEditors main', () => {
+  const build = (run, created, more) => artifact('linux-packages-euro-office-arm64', run, created, { head_branch: 'main', head_sha: `sha${run}`, ...more });
+  const artifacts = [
+    build(1, '2026-12-17T18:00:00Z'),
+    build(2, '2026-12-18T13:00:00Z'),
+    { ...build(3, '2026-12-18T20:00:00Z'), expired: true },
+    build(4, '2026-12-19T10:00:00Z', { head_branch: 'fix/x' }),
+    build(5, '2026-12-19T11:00:00Z', { head_repository_id: 2 }),
+    artifact('linux-packages-nextcloud-office-arm64', 6, '2026-12-19T12:00:00Z', { head_branch: 'main' }),
+  ];
+  assert.equal(newest(artifacts, 'linux-packages-euro-office-arm64', 'main').workflow_run.id, 2);
+  assert.equal(newest(artifacts, 'linux-packages-euro-office-amd64', 'main'), undefined);
+  const file = join(mkdtempSync(join(tmpdir(), 'packages-')), 'artifacts.json');
+  writeFileSync(file, JSON.stringify(artifacts));
+  const cli = (...args) => execFileSync('node', [fileURLToPath(new URL('packages.mjs', import.meta.url)), 'newest', ...args], { encoding: 'utf8' });
+  assert.equal(cli('linux-packages-euro-office-arm64', 'main', file), '2 sha2\n');
+  assert.equal(cli('linux-packages-euro-office-amd64', 'main', file), '');
 });

@@ -100,7 +100,7 @@
 <text x="36" y="680" class="h2" text-anchor="start">desktop</text>
 <rect x="185.14499999999998" y="664" width="72.855" height="20" rx="10" class="pill-done"/>
 <text x="221.5725" y="678" class="pt pt-done" text-anchor="middle">available</text>
-<text x="36" y="704" class="b" text-anchor="start">install the release build</text>
+<text x="36" y="704" class="b" text-anchor="start">main build, else the release</text>
 <text x="36" y="723" class="b" text-anchor="start">raw CDP on port 9333</text>
 <text x="36" y="742" class="b" text-anchor="start">throwaway keychain on macOS</text>
 <line x1="270" y1="721" x2="296" y2="721" class="arr" marker-end="url(#ah)"/>
@@ -115,8 +115,8 @@
 <text x="334" y="747" class="b" text-anchor="start">OS: file types, URL scheme, open-with</text>
 <line x1="630" y1="721" x2="656" y2="721" class="arr" marker-end="url(#ah)"/>
 <rect x="660" y="654" width="220" height="134" rx="10" class="card soft"/>
-<text x="676" y="684" class="b" text-anchor="start">Windows x64 + arm64</text>
-<text x="676" y="708" class="b" text-anchor="start">macOS arm64</text>
+<text x="676" y="684" class="b" text-anchor="start">daily: main, else release</text>
+<text x="676" y="708" class="b" text-anchor="start">Windows x64 + arm64, macOS</text>
 <text x="676" y="732" class="b" text-anchor="start">Linux deb · rpm planned</text>
 <rect x="20" y="802" width="250" height="118" rx="10" class="card edge-done"/>
 <text x="36" y="828" class="h2" text-anchor="start">helm</text>

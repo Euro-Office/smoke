@@ -14,7 +14,7 @@ export interface KnownIssue {
   id: string;
   issue: string;
   title: string;
-  distros?: string[]; // image names with or without tag; none: every package leg
+  distros?: string[]; // image names with or without tag, desktop legs <os>[:<arch>]; none: every package leg
   workaround?: 'dummy-deb' | 'rpm-nodeps';
   deps?: Record<string, string>;
   check?: string;
@@ -43,8 +43,18 @@ export function reached(version: string, fixedIn: string | null): boolean {
   return i < 0 || a[i] > b[i];
 }
 
-/** A release build is <x.y.z>-<number>; nightlies (0~dev.5) are not. */
+/** A release build is <x.y.z>-<number>; nightlies (0~dev.5) and desktop builds of main (dev.42) are not. */
 export const isRelease = (version: string) => /^\d+\.\d+\.\d+-\d+$/.test(version);
+
+/**
+ * A desktop leg as known-issues.json names it (windows, macos or linux, then
+ * amd64 or arm64), and the version in the package's file name.
+ */
+export function desktopLeg(file: string, platform: string, arch: string) {
+  const os = ({ win32: 'windows', darwin: 'macos' } as Record<string, string>)[platform] ?? platform;
+  const version = /(\d+\.\d+\.\d+-[^-_]+)[-_](?:macos|windows|amd64|arm64)/.exec(file)?.[1] ?? '';
+  return { leg: `${os}:${arch === 'x64' ? 'amd64' : arch}`, version };
+}
 
 /** Dependency names of `dpkg-deb -f Depends` or `rpm -qpR` output. */
 export const depNames = (raw: string) =>
