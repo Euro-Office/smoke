@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The README status table and its shields.io badges, from distros.json and
-// the desktop legs, and the README known issues table from known-issues.json.
-//   node scripts/matrix.mjs check                 the README tables match the data
-//   node scripts/matrix.mjs write                 rewrites the README tables
+// the desktop legs.
+//   node scripts/matrix.mjs check                 the README table matches the data
+//   node scripts/matrix.mjs write                 rewrites the README table
 //   node scripts/matrix.mjs badges <jobs> <dir> [source]
 //                                                 one endpoint JSON per cell, from the run's jobs
 //                                                 as JSON lines {name, conclusion, known}; source
@@ -15,7 +15,6 @@
 //                                                 desktop-daily.yml, with their own source each
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readmeTable } from '../lib/known-issues.ts';
 
 const root = join(import.meta.dirname, '..');
 const readme = join(root, 'README.md');
@@ -121,7 +120,7 @@ function badges(jobsFile, dir, source, desktop = false) {
 }
 
 // generated README blocks: <!-- name:start --> ... <!-- name:end -->
-const blocks = { status: table, 'known-issues': readmeTable };
+const blocks = { status: table };
 
 const inReadme = (text, name) => {
   const [start, end] = [`<!-- ${name}:start -->`, `<!-- ${name}:end -->`];

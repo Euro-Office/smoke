@@ -94,20 +94,3 @@ export function checkIssue(title: string, distro: string, version: string, entri
   const k = entries.find((e) => e.check === title && matches(e, distro));
   return k && { ...k, fixed: reached(version, k.fixedIn), stale: isRelease(version) };
 }
-
-/** The README "Known issues" table. */
-export function readmeTable(entries = knownIssues): string {
-  const legs = (k: KnownIssue) => (k.distros ?? ['every package']).join(', ');
-  const how = (k: KnownIssue) =>
-    k.workaround
-      ? `${k.workaround}: ${Object.entries(k.deps ?? {}).map(([d, r]) => (r ? `${d} → ${r}` : `no ${d}`)).join(', ')}`
-      : `expected failure of "${k.check}"`;
-  const link = (url: string) => `[${url.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:issues|pull)\//, '$1#').replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/commit\/(\w{7})\w*/, '$1@$2')}](${url})`;
-  return [
-    `All findings and where they are tracked: [Euro-Office/smoke#${overview.split('/').pop()}](${overview})`,
-    '',
-    '| Issue | Legs | Problem | Workaround | Fixed in |',
-    '| --- | --- | --- | --- | --- |',
-    ...entries.map((k) => `| ${link(k.issue)} | ${legs(k)} | ${k.title} | ${how(k)} | ${k.fixedIn ?? 'open'} |`),
-  ].join('\n');
-}
