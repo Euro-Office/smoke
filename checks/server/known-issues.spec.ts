@@ -17,7 +17,7 @@ for (const k of known) {
       expect(k.still, `dependencies the package still declares, see ${seeAlso(k.issue)}`).toEqual([]);
     });
   } else {
-    test(`known issue ${k.id} is fixed in this version: remove the entry`, () => {
+    test(`known issue ${k.id} no longer shows: set fixedIn or remove the entry`, () => {
       test.info().annotations.push({
         type: FIXED,
         description: `${k.id}: ${process.env.SMOKE_PACKAGE_VERSION} installs without ${k.workaround}: set fixedIn or remove the entry from known-issues.json (${seeAlso(k.issue)})`,
