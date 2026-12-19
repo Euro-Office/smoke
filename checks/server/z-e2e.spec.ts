@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { docker, sh } from '../../lib/docker';
+import { sourceRef } from '../../lib/e2e-ref';
 
 // --e2e: DocumentServer's own @smoke e2e specs (open each editor from the
 // example app) against the installed package, from the commit it was built
@@ -19,25 +20,6 @@ function run(cmd: string, args: string[], opts: SpawnSyncOptions = {}): string {
   return out;
 }
 
-/**
- * The DocumentServer commit or tag the package was built from: --e2e-ref,
- * else the commit NOTICE names (packages built with document-server-package
- * 83f159e or later), else the release tag of the package version. Never main.
- */
-function sourceRef(container: string): string {
-  if (process.env.SMOKE_E2E_REF) return process.env.SMOKE_E2E_REF;
-  const notice = sh(container, 'cat /var/www/*/documentserver/NOTICE').out.match(/commit ([0-9a-f]{40}) of DocumentServer\b/);
-  if (notice) return notice[1];
-  const version = sh(
-    container,
-    'f=$(ls /pkg/*); case "$f" in *.deb) dpkg-deb -f "$f" Version;; *) rpm -qp --qf "%{VERSION}-%{RELEASE}" "$f";; esac',
-  ).out.trim();
-  // a release build is <version>-<number>; others (0~dev.5) have no tag of their own
-  const release = version.match(/^(\d+\.\d+\.\d+)-\d+$/);
-  if (!release) throw new Error(`package ${version} names no source commit and is no release: pass --e2e-ref`);
-  return `v${release[1]}`;
-}
-
 test('DocumentServer @smoke e2e specs pass', async ({ request }) => {
   test.skip(!process.env.SMOKE_E2E, 'run with --e2e');
   test.setTimeout(20 * 60_000);
@@ -45,7 +27,11 @@ test('DocumentServer @smoke e2e specs pass', async ({ request }) => {
   // systemd.spec.ts restarts the container, which can move the published port
   const url = `http://${docker('port', container, '80/tcp').split('\n')[0].trim()}`;
 
-  const ref = sourceRef(container);
+  const ref = sourceRef(
+    process.env.SMOKE_E2E_REF ?? '',
+    sh(container, 'cat /var/www/*/documentserver/NOTICE').out,
+    sh(container, 'f=$(ls /pkg/*); case "$f" in *.deb) dpkg-deb -f "$f" Version;; *) rpm -qp --qf "%{VERSION}-%{RELEASE}" "$f";; esac').out.trim(),
+  );
   test.info().annotations.push({ type: 'DocumentServer ref', description: ref });
   const dir = join(tmpdir(), `smoke-e2e-${ref.replace(/[^\w.-]/g, '-')}`);
   const e2e = join(dir, 'e2e');
@@ -116,8 +102,9 @@ test('DocumentServer @smoke e2e specs pass', async ({ request }) => {
       },
     },
   );
-  const output = `${r.stdout ?? ''}${r.stderr ?? ''}`;
+  let output = `${r.stdout ?? ''}${r.stderr ?? ''}`;
   writeFileSync(join(reports, 'output.txt'), output);
   await test.info().attach('e2e output', { path: join(reports, 'output.txt'), contentType: 'text/plain' });
+  if (r.error) output += `\n${r.error.message}`; // the timeout
   expect(r.status, `e2e @smoke specs of DocumentServer ${ref} (reports/e2e/):\n${output.slice(-4000)}`).toBe(0);
 });
