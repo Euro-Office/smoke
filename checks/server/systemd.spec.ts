@@ -16,7 +16,7 @@ let services: string[]; // the ds-* units the package enabled
 let backends: string[]; // database, broker, redis and nginx units on this host
 
 // known(): a check of known-issues.json; once it passes, a reminder instead of a failure
-test.afterEach(remindFixed);
+test.afterEach(remindFixed());
 
 test.beforeAll(() => {
   test.skip(process.env.SMOKE_TARGET !== 'package', 'only packages install systemd units');
