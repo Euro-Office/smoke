@@ -8,7 +8,8 @@ import { parseArgs } from 'node:util';
 
 const usage = `Usage:
   smoke image   --artifact <image ref> [--no-server] [-- <playwright args>]
-  smoke package --artifact <path or URL of a .deb/.rpm> --distro <image, e.g. ubuntu:24.04> [-- <playwright args>]
+  smoke package --artifact <path or URL of a .deb/.rpm> --distro <image, e.g. ubuntu:24.04>
+                [--e2e [--e2e-ref <DocumentServer commit or tag>]] [-- <playwright args>]
   smoke desktop --artifact <path or URL of the .dmg/.exe/.deb for this OS> [--signed] [-- <playwright args>]`;
 
 const argv = process.argv.slice(2);
@@ -26,6 +27,9 @@ try {
       distro: { type: 'string' },
       // the artifact serves nothing on port 80 (cluster-docs): skip the server checks
       'no-server': { type: 'boolean' },
+      // package: also run DocumentServer's @smoke e2e specs from the package's source commit
+      e2e: { type: 'boolean' },
+      'e2e-ref': { type: 'string' },
       // desktop: the brand is signed (and notarized on macOS), fail if not
       signed: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -40,7 +44,9 @@ const [target] = positionals;
 const valid =
   positionals.length === 1 &&
   values.artifact &&
-  (target === 'image' || target === 'desktop' || (target === 'package' && values.distro));
+  (target === 'image' || target === 'desktop' || (target === 'package' && values.distro)) &&
+  (target === 'package' || (!values.e2e && !values['e2e-ref'])) &&
+  (values.e2e || !values['e2e-ref']);
 if (values.help || !valid) {
   console.error(usage);
   process.exit(values.help ? 0 : 2);
@@ -61,6 +67,8 @@ const result = spawnSync(process.execPath, [cli, 'test', ...config, ...passThrou
     SMOKE_DISTRO: values.distro ?? '',
     SMOKE_NO_SERVER: values['no-server'] ? '1' : '',
     SMOKE_SIGNED: values.signed ? '1' : '',
+    SMOKE_E2E: values.e2e ? '1' : '',
+    SMOKE_E2E_REF: values['e2e-ref'] ?? '',
   },
 });
 process.exit(result.status ?? 1);

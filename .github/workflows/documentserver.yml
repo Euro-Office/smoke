@@ -128,6 +128,7 @@ jobs:
       target: package
       artifact: ${{ needs.release.outputs.deb }}
       distro: ubuntu:24.04
+      e2e: true
       smoke-ref: ${{ github.sha }}
 
   nightly:
@@ -175,6 +176,7 @@ jobs:
       artifact: ${{ matrix.artifact }}
       distro: ${{ matrix.distro }}
       arch: ${{ matrix.arch }}
+      e2e: true
       smoke-ref: ${{ github.sha }}
 
   packages-arm64:
@@ -195,6 +197,7 @@ jobs:
       artifact: ${{ matrix.artifact }}
       distro: ${{ matrix.distro }}
       arch: ${{ matrix.arch }}
+      e2e: true
       smoke-ref: ${{ github.sha }}
 
   # One shields.io endpoint per cell of the README status table, from this

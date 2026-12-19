@@ -56,6 +56,9 @@ npx smoke image --artifact ghcr.io/euro-office/documentserver:nightly
 npx smoke package --artifact euro-office-documentserver_9.3.9-0_amd64.deb --distro ubuntu:24.04
 npx smoke package --artifact https://github.com/Euro-Office/DocumentServer/releases/download/v9.3.9/euro-office-documentserver-9.3.9-0.x86_64.rpm --distro fedora:43
 
+# plus DocumentServer's own @smoke e2e specs in Chromium
+npx smoke package --artifact euro-office-documentserver_9.3.9-0_amd64.deb --distro ubuntu:24.04 --e2e
+
 # Playwright arguments go after --
 npx smoke image --artifact ghcr.io/euro-office/cluster-docs:nightly --no-server -- --grep x2t
 ```
@@ -77,6 +80,7 @@ Reports end up in `reports/`: `junit.xml`, `html/` and the container logs.
 - Conversion: the conversion API with JWT turns docx, xlsx, pptx, odt, ods and odp into PDF and PDF into docx. The server fetches the files in `fixtures/` from this process by URL
 - Fonts: `AllFonts.js` and `font_selection.bin` exist and aren't empty
 - nginx (packages): where the install docs edit nginx, the server also answers with the nginx config the package left
+- e2e (packages, `--e2e`): after the other checks, enables the example app the way the [install docs](https://github.com/Euro-Office/documentation/blob/main/docs/installation/example.md) say and runs the `@smoke` specs of [DocumentServer's `e2e/`](https://github.com/Euro-Office/DocumentServer/tree/main/e2e) (open each editor) in Chromium against the package. The specs come from the commit the package was built from: `--e2e-ref`, else the commit its `NOTICE` names, else the release tag of its version. Anything else fails instead of using main. Their reports land in `reports/e2e/`, a failing spec fails the run
 - systemd (packages): the `ds-*` units and their backends are enabled and active, systemd restarts a killed `ds-converter` and `ds-docservice`, and the server recovers from a database and broker restart and from a container restart
 
 Known issues are marked as expected failures, so they show up once fixed:
@@ -118,11 +122,13 @@ jobs:
       artifact-name: packages-amd64 # an artifact of the calling run
       artifact: '*.deb'             # file in it, or a URL without artifact-name
       distro: ubuntu:24.04
+      e2e: true                     # DocumentServer's @smoke e2e specs too
+      e2e-ref: ${{ github.sha }}    # only for packages whose NOTICE names no commit
 ```
 
 Pin the workflow to a release commit with its tag in a comment: the checks come from the same release, so there is one version to bump, and Renovate bumps such pins with the org preset. `smoke-ref` runs the checks from another ref, to try a branch. The reports are uploaded as an artifact when a check fails.
 
-This repo's [DocumentServer workflow](.github/workflows/documentserver.yml) runs the latest release images (amd64 and arm64) and the Ubuntu deb on every pull request, and checks that the checks fail on the nightly image without libatomic. The daily run adds the nightly images and the release packages on every entry of [`distros.json`](distros.json): distro, package type, arch and tier. `supported` are the distros the install docs cover, `candidate` the ones worth knowing about, SUSE included, which has no install docs and gets the Fedora steps with zypper. Both are report-only for now. DocumentServer's nightly reads the same file for the packages built from main.
+This repo's [DocumentServer workflow](.github/workflows/documentserver.yml) runs the latest release images (amd64 and arm64) and the Ubuntu deb with `--e2e` on every pull request, and checks that the checks fail on the nightly image without libatomic. The daily run adds the nightly images and the release packages, with `--e2e`, on every entry of [`distros.json`](distros.json): distro, package type, arch and tier. `supported` are the distros the install docs cover, `candidate` the ones worth knowing about, SUSE included, which has no install docs and gets the Fedora steps with zypper. Both are report-only for now. DocumentServer's nightly reads the same file for the packages built from main.
 
 ## Releasing
 

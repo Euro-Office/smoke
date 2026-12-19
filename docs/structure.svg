@@ -70,7 +70,7 @@
 <path d="M314 440 l4 4 l8 -9" class="tick"/>
 <text x="334" y="445" class="b" text-anchor="start">container restart → all back</text>
 <path d="M314 462 l4 4 l8 -9" class="tick"/>
-<text x="334" y="467" class="b" text-anchor="start">planned: --e2e flag (DS @smoke specs)</text>
+<text x="334" y="467" class="b" text-anchor="start">--e2e: DS @smoke specs, source commit</text>
 <line x1="630" y1="430" x2="656" y2="430" class="arr" marker-end="url(#ah)"/>
 <rect x="660" y="352" width="220" height="156" rx="10" class="card soft"/>
 <text x="676" y="382" class="b" text-anchor="start">nightly packages from main</text>
