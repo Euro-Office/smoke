@@ -20,10 +20,11 @@
   {
     "id": "suse-names",
     "issue": "https://github.com/Euro-Office/document-server-package/issues/55",
-    "title": "the rpm requires Fedora package names",
+    "title": "the rpm requires Fedora package names, and /usr/bin/psql, which no SUSE package owns (an alternatives link)",
     "distros": ["opensuse/leap:16.0", "registry.suse.com/bci/bci-base:16.0"],
     "workaround": "rpm-nodeps",
     "deps": {
+      "/usr/bin/psql": "postgresql",
       "libcurl": "libcurl4",
       "liberation-mono-fonts": "liberation-fonts",
       "liberation-sans-fonts": "liberation-fonts",
