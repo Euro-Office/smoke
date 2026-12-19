@@ -98,7 +98,8 @@ jobs:
           echo "source=$source" >> "$GITHUB_OUTPUT"
           if [[ "$source" == release ]]; then
             [[ -n "$RELEASE_AMD64" ]] || { echo "::error::no release packages, see the release job"; exit 1; }
-            { echo "amd64=$RELEASE_AMD64"; echo "arm64=$RELEASE_ARM64"; } >> "$GITHUB_OUTPUT"
+            none='map(. + {"artifact-name": "", "artifact-repo": "", "artifact-run-id": ""})'
+            { echo "amd64=$(jq -c "$none" <<<"$RELEASE_AMD64")"; echo "arm64=$(jq -c "$none" <<<"$RELEASE_ARM64")"; } >> "$GITHUB_OUTPUT"
             exit
           fi
           [[ "$source" == main ]] && run= || run=$source
@@ -213,7 +214,7 @@ jobs:
     # scripts/matrix.mjs reads the leg names and this matrix for the README badges
     name: nightly (${{ matrix.image }} ${{ matrix.arch }})
     needs: [package]
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.event.schedule != '0 12 * * 1' }}
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -233,9 +234,10 @@ jobs:
       arch: ${{ matrix.arch }}
       smoke-ref: ${{ github.sha }}
 
-  # scripts/matrix.mjs reads the leg name for the README badge
+  # scripts/matrix.mjs reads the leg name for the README badge. Neither
+  # nightly job runs in the weekly release run.
   helm-nightly:
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.event.schedule != '0 12 * * 1' }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
