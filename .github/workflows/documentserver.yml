@@ -17,7 +17,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # after the nightly images are published
+    # the nightly images and the packages of the latest DocumentServer nightly,
+    # which starts at a varying time, so mostly the one of the day before
     - cron: '0 10 * * *'
     # the release packages, see scripts/packages.mjs
     - cron: '0 12 * * 1'
@@ -117,7 +118,7 @@ jobs:
             elif [[ -n "$run" ]]; then
               echo "::error::no packages-$arch in DocumentServer run $run"
             else
-              echo "::error::no packages from DocumentServer's nightly on $(date -u +%F) (packages-$arch, kept a day)"
+              echo "::error::no packages from DocumentServer's nightly on $(date -u +%F) (packages-$arch, kept two days)"
             fi
             # without a run id the legs fail, see smoke.yml
             echo "$arch=$(jq -c --arg arch "$arch" --arg id "$id" --arg sha "$sha" '[.[] | select(.arch == $arch) | . + {artifact: "*.\(.type)",
