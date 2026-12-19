@@ -110,7 +110,8 @@ jobs:
               gh api "repos/Euro-Office/DocumentServer/actions/artifacts?name=packages-$arch&per_page=100" --jq .artifacts
             fi > "$RUNNER_TEMP/artifacts.json"
             # the packages name no source commit: the e2e specs come from the run's head
-            read -r id sha <<<"$(node scripts/packages.mjs pick "$arch" "$RUNNER_TEMP/artifacts.json" "$run")"
+            picked=$(node scripts/packages.mjs pick "$arch" "$RUNNER_TEMP/artifacts.json" "$run")
+            read -r id sha <<<"$picked"
             if [[ -n "$id" ]]; then
               echo "packages-$arch of https://github.com/Euro-Office/DocumentServer/actions/runs/$id"
             elif [[ -n "$run" ]]; then
