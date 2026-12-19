@@ -32,8 +32,10 @@ test('applies a workaround only while needed and before fixedIn', () => {
   // a release without the bug: drop the entry, with or without fixedIn
   assert.deepEqual(states('9.3.10-0', ['curl']), ['stale']);
   assert.deepEqual(states('9.3.9-1', ['curl'], { ...entry, fixedIn: null }), ['stale']);
-  // a nightly without the bug: nothing to report
+  // a nightly without the bug: nothing new past fixedIn, a reminder before it
   assert.deepEqual(states('9.4.0-0~dev.5', ['curl']), []);
+  assert.deepEqual(states('9.4.0-dev.1', ['curl'], { ...entry, fixedIn: null }), ['stale']);
+  assert.deepEqual(states('9.4.0-dev.1', ['libxml2'], { ...entry, fixedIn: null }), ['apply']);
   assert.deepEqual(workarounds('debian:13', '9.3.9-0', ['libxml2'], [entry]), []);
 });
 
