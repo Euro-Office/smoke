@@ -10,7 +10,7 @@ To update the diagram, edit `docs/structure.json` (the distro matrix comes from 
 
 ## Status
 
-The daily run of the latest release packages and the nightly images, from [`distros.json`](distros.json). `supported` are the distros of the install docs, `candidate` others worth knowing about. A leg with expected failures (known issues, `test.fail`) shows as "known issue", one that didn't run as "unknown".
+The daily run of the packages DocumentServer's nightly built from main and of the nightly images, from [`distros.json`](distros.json). The release packages run weekly on the same distros, for distro-side drift (new base images or dependencies), and show in the [workflow runs](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule), not here. `supported` are the distros of the install docs, `candidate` others worth knowing about. A leg with expected failures (known issues, `test.fail`) shows as "known issue", one that didn't run as "unknown".
 
 <!-- status:start -->
 **Supported packages**
@@ -156,9 +156,9 @@ jobs:
       e2e-ref: ${{ github.sha }}    # only for packages whose NOTICE names no commit
 ```
 
-Pin the workflow to a release commit with its tag in a comment: the checks come from the same release, so there is one version to bump, and Renovate bumps such pins with the org preset. `smoke-ref` runs the checks from another ref, to try a branch. The reports are uploaded as an artifact when a check fails.
+Pin the workflow to a release commit with its tag in a comment: the checks come from the same release, so there is one version to bump, and Renovate bumps such pins with the org preset. `smoke-ref` runs the checks from another ref, to try a branch. `artifact-repo` and `artifact-run-id` take `artifact-name` from another repository's run, public or readable with the caller's token; an empty `artifact-run-id` fails the job. The reports are uploaded as an artifact when a check fails.
 
-This repo's [DocumentServer workflow](.github/workflows/documentserver.yml) runs the latest release images (amd64 and arm64), the Ubuntu deb with `--e2e` and the Helm chart from Kubernetes-Docs main with the release images on every pull request, and checks that the checks fail on the nightly image without libatomic. The daily run adds the nightly images, the chart with them and the release packages, with `--e2e`, on every entry of [`distros.json`](distros.json): distro, package type, arch and tier. `supported` are the distros the install docs cover, `candidate` the ones worth knowing about, SUSE included, which has no install docs and gets the Fedora steps with zypper. Both are report-only for now. DocumentServer's nightly reads the same file for the packages built from main.
+This repo's [DocumentServer workflow](.github/workflows/documentserver.yml) runs the latest release images (amd64 and arm64), the Ubuntu deb with `--e2e` and the Helm chart from Kubernetes-Docs main with the release images on every pull request, and checks that the checks fail on the nightly image without libatomic. The daily run adds the nightly images, the chart with them and the packages from main, with `--e2e`, on every entry of [`distros.json`](distros.json): distro, package type, arch and tier. The packages from main are the `packages-<arch>` artifacts of DocumentServer's latest nightly (kept a day); without them the legs fail instead of testing the release. The weekly run (Mondays) installs the latest release packages instead and pushes no badges. A manual run takes `packages`: `main`, `release` or the id of a DocumentServer run with such artifacts, e.g. a `release/*` pull request. `supported` are the distros the install docs cover, `candidate` the ones worth knowing about, SUSE included, which has no install docs and gets the Fedora steps with zypper. Both are report-only for now. DocumentServer's nightly reads the same file for its own package legs.
 
 ## Releasing
 
