@@ -30,6 +30,7 @@ export function cellOf(job) {
   if (pkg) return cell('package', pkg[2], pkg[1]);
   const img = /^nightly \((\S+) (amd64|arm64)\) \/ smoke$/.exec(job);
   if (img) return cell('image', img[1], img[2]);
+  if (job === 'helm-nightly / smoke') return cell('helm', 'docs', 'amd64');
 }
 
 const rows = [
@@ -45,6 +46,11 @@ const rows = [
     title: 'Nightly images',
     first: 'Image',
     rows: images.map(({ image, arches }) => ({ name: image, cells: arches.map((a) => [a, cell('image', image, a)]) })),
+  },
+  {
+    title: 'Helm chart with the nightly images',
+    first: 'Chart',
+    rows: [{ name: 'docs (Kubernetes-Docs main)', cells: [['amd64', cell('helm', 'docs', 'amd64')]] }],
   },
 ];
 const cells = rows.flatMap((s) => s.rows.flatMap((r) => r.cells.map(([, id]) => id)));

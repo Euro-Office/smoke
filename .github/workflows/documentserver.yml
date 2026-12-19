@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # Runs the checks against the published DocumentServer artifacts. Pull
-# requests run the latest release (the images on both arches and the Ubuntu
-# deb) and an image the checks must fail on; the daily and manual runs add the
-# nightly images and the release packages on every distro and arch in
-# distros.json.
+# requests run the latest release (the images on both arches, the Ubuntu deb
+# and the Helm chart) and an image the checks must fail on; the daily and
+# manual runs add the nightly images, the chart with them and the release
+# packages on every distro and arch in distros.json.
 
 name: DocumentServer
 
@@ -131,6 +131,20 @@ jobs:
       e2e: true
       smoke-ref: ${{ github.sha }}
 
+  # The Helm chart from Kubernetes-Docs main (not released yet) in a kind
+  # cluster, on its own GitHub-hosted runner next to the chain above
+  helm:
+    needs: [release]
+    uses: $/.github/workflows/smoke.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      target: helm
+      artifact: https://github.com/Euro-Office/Kubernetes-Docs/archive/refs/heads/main.tar.gz
+      image-tag: ${{ needs.release.outputs.tag }}
+      smoke-ref: ${{ github.sha }}
+
   nightly:
     # scripts/matrix.mjs reads the leg names and this matrix for the README badges
     name: nightly (${{ matrix.image }} ${{ matrix.arch }})
@@ -153,6 +167,19 @@ jobs:
       artifact: ghcr.io/euro-office/${{ matrix.image }}:nightly
       no-server: ${{ matrix.no-server }}
       arch: ${{ matrix.arch }}
+      smoke-ref: ${{ github.sha }}
+
+  # scripts/matrix.mjs reads the leg name for the README badge
+  helm-nightly:
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    uses: $/.github/workflows/smoke.yml
+    permissions:
+      contents: read
+      packages: read
+    with:
+      target: helm
+      artifact: https://github.com/Euro-Office/Kubernetes-Docs/archive/refs/heads/main.tar.gz
+      image-tag: nightly
       smoke-ref: ${{ github.sha }}
 
   # The release packages on every distro in distros.json, one job per arch,
@@ -203,7 +230,7 @@ jobs:
   # One shields.io endpoint per cell of the README status table, from this
   # run's legs, force-pushed as a single commit to the badges branch.
   badges:
-    needs: [nightly, packages-amd64, packages-arm64]
+    needs: [nightly, helm-nightly, packages-amd64, packages-arm64]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     permissions:
