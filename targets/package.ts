@@ -3,7 +3,7 @@ import { readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { type Target, containerName, docker, removeContainer, sh } from '../lib/docker';
-import { depNames, knownIssues, workarounds } from '../lib/known-issues';
+import { depNames, knownIssues, seeAlso, workarounds } from '../lib/known-issues';
 
 // The distro with systemd added, which runs as PID 1 like on a real host.
 // Docker's Debian and Ubuntu images forbid starting services (policy-rc.d).
@@ -67,7 +67,7 @@ export function startPackage(artifact: string, distro: string): Target {
     const kinds = [...new Set(apply.map((k) => k.workaround))];
     if (kinds.length > 1) throw new Error(`known issues need conflicting workarounds: ${kinds.join(', ')}`);
     const replace = apply.flatMap((k) => Object.entries(knownIssues.find((e) => e.id === k.id)!.deps!));
-    for (const k of apply) console.log(`known issue ${k.id} (${k.issue}): ${k.workaround} for ${k.still.join(', ')}`);
+    for (const k of apply) console.log(`known issue ${k.id} (${seeAlso(k.issue)}): ${k.workaround} for ${k.still.join(', ')}`);
     const vars = [`PKG=${pkg}`, `WORKAROUND=${kinds[0] ?? ''}`, `DEPS=${replace.map(([d, r]) => `${d}=${r}`).join(' ')}`];
     const script = readFileSync(join(import.meta.dirname, 'package-install.sh'), 'utf8');
     const install = spawnSync('docker', ['exec', ...vars.flatMap((v) => ['-e', v]), name, 'bash', '-c', script], { stdio: 'inherit' });

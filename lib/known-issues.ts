@@ -21,7 +21,15 @@ export interface KnownIssue {
   fixedIn: string | null;
 }
 
-export const knownIssues: KnownIssue[] = JSON.parse(readFileSync(join(import.meta.dirname, '../known-issues.json'), 'utf8'));
+const data: { overview: string; issues: KnownIssue[] } = JSON.parse(
+  readFileSync(join(import.meta.dirname, '../known-issues.json'), 'utf8'),
+);
+/** The smoke issue that lists every finding and where it is tracked. */
+export const overview = data.overview;
+export const knownIssues = data.issues;
+
+/** An entry's bug link plus the overview, for messages. */
+export const seeAlso = (issue: string) => `${issue}, overview ${overview}`;
 
 const matches = (k: KnownIssue, distro: string) => !k.distros || k.distros.some((d) => d === distro || d === distro.split(':')[0]);
 
@@ -85,6 +93,8 @@ export function readmeTable(entries = knownIssues): string {
       : `expected failure of "${k.check}"`;
   const link = (url: string) => `[${url.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:issues|pull)\//, '$1#').replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/commit\/(\w{7})\w*/, '$1@$2')}](${url})`;
   return [
+    `All findings and where they are tracked: [Euro-Office/smoke#${overview.split('/').pop()}](${overview})`,
+    '',
     '| Issue | Legs | Problem | Workaround | Fixed in |',
     '| --- | --- | --- | --- | --- |',
     ...entries.map((k) => `| ${link(k.issue)} | ${legs(k)} | ${k.title} | ${how(k)} | ${k.fixedIn ?? 'open'} |`),

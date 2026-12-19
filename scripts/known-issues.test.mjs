@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { checkIssue, depNames, knownIssues, reached, workarounds } from '../lib/known-issues.ts';
+import { checkIssue, depNames, knownIssues, overview, reached, workarounds } from '../lib/known-issues.ts';
 
 const entry = {
   id: 'x',
@@ -74,4 +74,5 @@ test('known-issues.json entries are well formed', () => {
     for (const d of k.distros ?? []) assert.ok(distros.some((x) => x === d || x.split(':')[0] === d), `${k.id}: ${d} not in distros.json`);
   }
   assert.equal(new Set(knownIssues.map((k) => k.id)).size, knownIssues.length, 'unique ids');
+  assert.match(overview, /^https:\/\/github.com\/Euro-Office\/smoke\/issues\/\d+$/);
 });
