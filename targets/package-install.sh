@@ -31,11 +31,13 @@ $name ds/db-name string smoke
 ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula boolean true
 EOF
   if [ "${WORKAROUND:-}" = dummy-deb ]; then
-    # an empty package of each name, what equivs would build, plus the real equivalents
+    # an empty package of each name, what equivs would build (a high version
+    # satisfies Breaks: and versioned Depends:), plus the real equivalents
     for d in ${DEPS:-}; do
       dir=$(mktemp -d) && mkdir "$dir/DEBIAN"
-      printf 'Package: %s\nVersion: 0-smoke\nArchitecture: all\nMaintainer: smoke\nDescription: stands in for an unneeded dependency\n' "${d%%=*}" >"$dir/DEBIAN/control"
-      dpkg-deb -b "$dir" "$dir.deb" >/dev/null && dpkg -i "$dir.deb"
+      printf 'Package: %s\nVersion: 999-smoke\nArchitecture: all\nMaintainer: smoke\nDescription: stands in for an unneeded dependency\n' "${d%%=*}" >"$dir/DEBIAN/control"
+      dpkg-deb -b "$dir" "$dir.deb" >/dev/null
+      dpkg -i "$dir.deb"
     done
     mapfile -t real < <(replacements)
     [ ${#real[@]} -eq 0 ] || apt-get install -yq --no-install-recommends "${real[@]}"
@@ -98,7 +100,7 @@ else
     # step 5 as documented, rpm --nodeps, after the package's requirements with
     # the distro's names for those in DEPS
     mapfile -t needs < <(
-      rpm -qpR "$PKG" | awk '!/^rpmlib\(/ { print $1 }' | sort -u | while read -r r; do
+      rpm -qpR "$PKG" | awk '!/^(rpmlib|config)\(/ { print $1 }' | sort -u | while read -r r; do
         case " ${DEPS:-} " in *" $r="*) ;; *) echo "$r" ;; esac
       done
       replacements

@@ -42,6 +42,9 @@ test('marks a check entry fixed from fixedIn on, matching the image name', () =>
   assert.equal(checkIssue('nginx', 'fedora:45', '9.3.9-0', [check]).fixed, false);
   assert.equal(checkIssue('nginx', 'fedora:45', '9.3.10-0', [check]).fixed, true);
   assert.equal(checkIssue('nginx', 'debian:13', '9.3.9-0', [check]), undefined);
+  // the "remove the entry" reminder: releases only
+  assert.equal(checkIssue('nginx', 'fedora:45', '9.3.10-0', [check]).stale, true);
+  assert.equal(checkIssue('nginx', 'fedora:45', '9.4.0-0~dev.5', [check]).stale, false);
   assert.equal(checkIssue('nginx', 'debian:13', '9.3.9-0', [{ ...check, distros: undefined }]).fixed, false);
 });
 
