@@ -6,8 +6,10 @@
 // and the README known issues table from known-issues.json.
 //   node scripts/matrix.mjs check                 the README tables match the data
 //   node scripts/matrix.mjs write                 rewrites the README tables
-//   node scripts/matrix.mjs badges <jobs> <dir>   one endpoint JSON per cell, from the
-//                                                 run's jobs as JSON lines {name, conclusion, known}
+//   node scripts/matrix.mjs badges <jobs> <dir> [source]
+//                                                 one endpoint JSON per cell, from the run's jobs
+//                                                 as JSON lines {name, conclusion, known}; source
+//                                                 release labels the package cells
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readmeTable } from '../lib/known-issues.ts';
@@ -81,7 +83,10 @@ export function status(conclusion, known) {
   return ['failing', 'red'];
 }
 
-function badges(jobsFile, dir) {
+/** The package cells say which packages they tested when those weren't main's. */
+export const message = (id, text, source) => (source === 'release' && id.startsWith('package-') ? `${text} (release)` : text);
+
+function badges(jobsFile, dir, source) {
   const results = new Map();
   for (const line of readFileSync(jobsFile, 'utf8').split('\n').filter(Boolean)) {
     const { name, conclusion, known } = JSON.parse(line);
@@ -90,8 +95,8 @@ function badges(jobsFile, dir) {
   }
   mkdirSync(dir, { recursive: true });
   for (const id of cells) {
-    const [message, color] = results.get(id) ?? status();
-    writeFileSync(join(dir, `${id}.json`), JSON.stringify({ schemaVersion: 1, label: id.split('-').pop(), message, color }));
+    const [text, color] = results.get(id) ?? status();
+    writeFileSync(join(dir, `${id}.json`), JSON.stringify({ schemaVersion: 1, label: id.split('-').pop(), message: message(id, text, source), color }));
   }
 }
 
@@ -107,7 +112,7 @@ const inReadme = (text, name) => {
 
 if (process.argv[1] === import.meta.filename) {
   const [mode, ...args] = process.argv.slice(2);
-  if (mode === 'badges') badges(args[0], args[1]);
+  if (mode === 'badges') badges(args[0], args[1], args[2]);
   else if (mode === 'write') {
     let text = readFileSync(readme, 'utf8');
     for (const [name, render] of Object.entries(blocks)) {
@@ -126,7 +131,7 @@ if (process.argv[1] === import.meta.filename) {
       process.exit(1);
     }
   } else {
-    console.error('usage: matrix.mjs check | write | badges <jobs> <dir>');
+    console.error('usage: matrix.mjs check | write | badges <jobs> <dir> [source]');
     process.exit(2);
   }
 }

@@ -73,7 +73,7 @@
 <text x="334" y="467" class="b" text-anchor="start">--e2e: DS @smoke specs, source commit</text>
 <line x1="630" y1="430" x2="656" y2="430" class="arr" marker-end="url(#ah)"/>
 <rect x="660" y="352" width="220" height="156" rx="10" class="card soft"/>
-<text x="676" y="382" class="b" text-anchor="start">packages from main daily</text>
+<text x="676" y="382" class="b" text-anchor="start">main daily, else release</text>
 <text x="676" y="406" class="b" text-anchor="start">release on PRs + weekly</text>
 <text x="676" y="430" class="b" text-anchor="start">~4-5 min per distro + arch</text>
 <rect x="20" y="522" width="250" height="118" rx="10" class="card edge-prog"/>
