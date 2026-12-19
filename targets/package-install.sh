@@ -2,7 +2,11 @@
 # Installs the package at $PKG the way the install docs describe, with the
 # database, broker and redis on the same host. systemd runs in the container:
 # the packages' own units start the services. Run as root by package.ts.
+# WORKAROUND and DEPS (name=replacement ...) come from known-issues.json.
 set -euo pipefail
+
+# the replacement of each dependency in DEPS, nothing for an empty one
+replacements() { for d in ${DEPS:-}; do [ -z "${d#*=}" ] || echo "${d#*=}"; done | sort -u; }
 
 create_db() {
   runuser -u postgres -- psql -q -c "CREATE USER smoke WITH PASSWORD 'smoke';"
@@ -26,6 +30,16 @@ $name ds/db-pwd password smoke
 $name ds/db-name string smoke
 ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula boolean true
 EOF
+  if [ "${WORKAROUND:-}" = dummy-deb ]; then
+    # an empty package of each name, what equivs would build, plus the real equivalents
+    for d in ${DEPS:-}; do
+      dir=$(mktemp -d) && mkdir "$dir/DEBIAN"
+      printf 'Package: %s\nVersion: 0-smoke\nArchitecture: all\nMaintainer: smoke\nDescription: stands in for an unneeded dependency\n' "${d%%=*}" >"$dir/DEBIAN/control"
+      dpkg-deb -b "$dir" "$dir.deb" >/dev/null && dpkg -i "$dir.deb"
+    done
+    mapfile -t real < <(replacements)
+    [ ${#real[@]} -eq 0 ] || apt-get install -yq --no-install-recommends "${real[@]}"
+  fi
   # the postinst creates the schema, generates the fonts, enables and starts
   # the services and nginx
   DS_PLUGIN_INSTALLATION=false apt-get install -yq "$PKG"
@@ -80,8 +94,21 @@ else
   systemctl restart postgresql
   systemctl enable --now "${valkey:-valkey}" rabbitmq-server nginx
   create_db
-  # step 5, with dnf or zypper instead of rpm --nodeps, so missing dependencies show up
-  install_rpm "$PKG"
+  if [ "${WORKAROUND:-}" = rpm-nodeps ]; then
+    # step 5 as documented, rpm --nodeps, after the package's requirements with
+    # the distro's names for those in DEPS
+    mapfile -t needs < <(
+      rpm -qpR "$PKG" | awk '!/^rpmlib\(/ { print $1 }' | sort -u | while read -r r; do
+        case " ${DEPS:-} " in *" $r="*) ;; *) echo "$r" ;; esac
+      done
+      replacements
+    )
+    install_rpm "${needs[@]}"
+    rpm -i --nodeps "$PKG"
+  else
+    # step 5, with dnf or zypper instead of rpm --nodeps, so missing dependencies show up
+    install_rpm "$PKG"
+  fi
   # steps 6 and 9: schema and JWT, plus broker and redis, by the package's own script
   DB_HOST=localhost DB_NAME=smoke DB_USER=smoke DB_PWD=smoke REDIS_HOST=localhost \
     AMQP_SERVER_HOST=localhost AMQP_SERVER_USER=guest AMQP_SERVER_PWD=guest \

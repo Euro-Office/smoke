@@ -95,10 +95,26 @@ Reports end up in `reports/`: `junit.xml`, `html/` and the container logs.
 - Kubernetes (helm): every pod is ready, and after a `kubectl rollout restart` of docservice and converter the server is healthy and converts again
 - systemd (packages): the `ds-*` units and their backends are enabled and active, systemd restarts a killed `ds-converter` and `ds-docservice`, and the server recovers from a database and broker restart and from a container restart
 
-Known issues are marked as expected failures, so they show up once fixed:
+Known package bugs come from [`known-issues.json`](known-issues.json), see [Known issues](#known-issues).
 
-- The `ds-*` units are ordered after `redis-server.service` only, not after the database and broker. `Restart=always` hides it
-- Fedora: the rpm needs the manual nginx edits of the install docs, [Euro-Office/document-server-package#53](https://github.com/Euro-Office/document-server-package/issues/53)
+## Known issues
+
+Package bugs the checks work around, so the rest of a leg still runs and shows as "known issue". Each entry is either a workaround of the install (`dummy-deb`: an empty package of the name, what `equivs` would build; `rpm-nodeps`: the requirements with the distro's names, then `rpm -i --nodeps` as the install docs do) or a check that is an expected failure:
+
+- A workaround only applies while the package still declares the dependency and its version is below `fixedIn`; from `fixedIn` on the plain install runs, so a bug that is still there fails the leg
+- A release that installs without the workaround, or passes the check from `fixedIn` on, fails with "remove the entry". Nightlies skip that
+- To drop an entry: delete it from `known-issues.json` and run `node scripts/matrix.mjs write`. CI checks this table against the file
+
+<!-- known-issues:start -->
+| Issue | Legs | Problem | Workaround | Fixed in |
+| --- | --- | --- | --- | --- |
+| [Euro-Office/document-server-package@504cca3](https://github.com/Euro-Office/document-server-package/commit/504cca3c9bb4ea7e5a3f059a312d27db5f0c9791) | ubuntu:26.04 | the deb depends on libxml2, which Ubuntu 26.04 no longer has (the server bundles its own) | dummy-deb: no libxml2 | 9.3.10 |
+| [Euro-Office/document-server-package#27](https://github.com/Euro-Office/document-server-package/pull/27) | rockylinux/rockylinux:10, almalinux:10 | the rpm requires xorg-x11-server-Xvfb, which EL 10 no longer has (unused) | rpm-nodeps: no xorg-x11-server-Xvfb | 9.3.10 |
+| [Euro-Office/document-server-package#55](https://github.com/Euro-Office/document-server-package/issues/55) | opensuse/leap:16.0, registry.suse.com/bci/bci-base:16.0 | the rpm requires Fedora package names | rpm-nodeps: libcurl → libcurl4, liberation-mono-fonts → liberation-fonts, liberation-sans-fonts → liberation-fonts, liberation-serif-fonts → liberation-fonts, libstdc++ → libstdc++6, vim-common → vim | open |
+| [Euro-Office/document-server-package#55](https://github.com/Euro-Office/document-server-package/issues/55) | registry.suse.com/bci/bci-base:16.0 | the rpm requires certbot and xorg-x11-server-Xvfb, which SLES BCI doesn't have | rpm-nodeps: no certbot, no xorg-x11-server-Xvfb | open |
+| [Euro-Office/document-server-package#53](https://github.com/Euro-Office/document-server-package/issues/53) | fedora | the rpm needs the manual nginx edits of the install docs | expected failure of "nginx serves the server without manual edits" | open |
+| [Euro-Office/document-server-package#54](https://github.com/Euro-Office/document-server-package/issues/54) | every package | the ds-* units are ordered after redis-server.service only, Restart=always hides it | expected failure of "the services start after the database, broker and redis" | open |
+<!-- known-issues:end -->
 
 ## Desktop
 
