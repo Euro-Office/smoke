@@ -10,7 +10,7 @@ To update the diagram, edit `docs/structure.json` (the distro matrix comes from 
 
 ## Status
 
-The daily run of the latest release packages and the nightly images, from [`distros.json`](distros.json). `supported` are the distros of the install docs, `candidate` others worth knowing about.
+The daily run of the latest release packages and the nightly images, from [`distros.json`](distros.json). `supported` are the distros of the install docs, `candidate` others worth knowing about. A leg with expected failures (known issues, `test.fail`) shows as "known issue", one that didn't run as "unknown".
 
 <!-- status:start -->
 **Supported packages**

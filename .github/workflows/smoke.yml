@@ -120,6 +120,13 @@ jobs:
           [[ "$NO_SERVER" != true ]] || args+=(--no-server)
           npx smoke "$TARGET" "${args[@]}"
 
+      # Expected failures (test.fail) that did fail: a notice the README status
+      # badges show as "known issue"
+      - name: Report known issues
+        run: |
+          known=$(jq '[.. | objects | select(.expectedStatus? == "failed" and .status? == "expected")] | length' reports/results.json)
+          if (( known > 0 )); then echo "::notice title=known issue::$known expected failures, see the test report"; fi
+
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
