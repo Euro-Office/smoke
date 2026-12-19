@@ -98,7 +98,7 @@ jobs:
           echo "source=$source" >> "$GITHUB_OUTPUT"
           if [[ "$source" == release ]]; then
             [[ -n "$RELEASE_AMD64" ]] || { echo "::error::no release packages, see the release job"; exit 1; }
-            none='map(. + {"artifact-name": "", "artifact-repo": "", "artifact-run-id": ""})'
+            none='map(. + {"artifact-name": "", "artifact-repo": "", "artifact-run-id": "", "e2e-ref": ""})'
             { echo "amd64=$(jq -c "$none" <<<"$RELEASE_AMD64")"; echo "arm64=$(jq -c "$none" <<<"$RELEASE_ARM64")"; } >> "$GITHUB_OUTPUT"
             exit
           fi
@@ -109,7 +109,8 @@ jobs:
             else
               gh api "repos/Euro-Office/DocumentServer/actions/artifacts?name=packages-$arch&per_page=100" --jq .artifacts
             fi > "$RUNNER_TEMP/artifacts.json"
-            id=$(node scripts/packages.mjs pick "$arch" "$RUNNER_TEMP/artifacts.json" "$run")
+            # the packages name no source commit: the e2e specs come from the run's head
+            read -r id sha <<<"$(node scripts/packages.mjs pick "$arch" "$RUNNER_TEMP/artifacts.json" "$run")"
             if [[ -n "$id" ]]; then
               echo "packages-$arch of https://github.com/Euro-Office/DocumentServer/actions/runs/$id"
             elif [[ -n "$run" ]]; then
@@ -118,8 +119,8 @@ jobs:
               echo "::error::no packages from DocumentServer's nightly on $(date -u +%F) (packages-$arch, kept a day)"
             fi
             # without a run id the legs fail, see smoke.yml
-            echo "$arch=$(jq -c --arg arch "$arch" --arg id "$id" '[.[] | select(.arch == $arch) | . + {artifact: "*.\(.type)",
-              "artifact-name": "packages-\(.arch)", "artifact-repo": "Euro-Office/DocumentServer", "artifact-run-id": $id}]' distros.json)" >> "$GITHUB_OUTPUT"
+            echo "$arch=$(jq -c --arg arch "$arch" --arg id "$id" --arg sha "$sha" '[.[] | select(.arch == $arch) | . + {artifact: "*.\(.type)",
+              "artifact-name": "packages-\(.arch)", "artifact-repo": "Euro-Office/DocumentServer", "artifact-run-id": $id, "e2e-ref": $sha}]' distros.json)" >> "$GITHUB_OUTPUT"
           done
 
   # The checks must fail on the bug they were written for: a converter
@@ -270,6 +271,7 @@ jobs:
       artifact-name: ${{ matrix.artifact-name }}
       artifact-repo: ${{ matrix.artifact-repo }}
       artifact-run-id: ${{ matrix.artifact-run-id }}
+      e2e-ref: ${{ matrix.e2e-ref }}
       distro: ${{ matrix.distro }}
       arch: ${{ matrix.arch }}
       e2e: true
@@ -294,6 +296,7 @@ jobs:
       artifact-name: ${{ matrix.artifact-name }}
       artifact-repo: ${{ matrix.artifact-repo }}
       artifact-run-id: ${{ matrix.artifact-run-id }}
+      e2e-ref: ${{ matrix.e2e-ref }}
       distro: ${{ matrix.distro }}
       arch: ${{ matrix.arch }}
       e2e: true
