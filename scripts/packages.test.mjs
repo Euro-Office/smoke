@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { nightly, pick, source, weekly } from './packages.mjs';
 
@@ -49,7 +50,7 @@ test('picks the newest unexpired packages of the nightly, or of a given run', ()
 test('prints the run id and head commit for the workflow', () => {
   const file = join(mkdtempSync(join(tmpdir(), 'packages-')), 'artifacts.json');
   writeFileSync(file, JSON.stringify([artifact('packages-amd64', 7, '2026-12-19T12:00:00Z', { head_sha: 'abc' })]));
-  const cli = (...args) => execFileSync('node', [new URL('packages.mjs', import.meta.url).pathname, 'pick', ...args], { encoding: 'utf8' });
+  const cli = (...args) => execFileSync('node', [fileURLToPath(new URL('packages.mjs', import.meta.url)), 'pick', ...args], { encoding: 'utf8' });
   assert.equal(cli('amd64', file), '7 abc\n');
   assert.equal(cli('arm64', file), '');
 });
