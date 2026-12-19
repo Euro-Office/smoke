@@ -6,7 +6,7 @@
 //   node scripts/matrix.mjs check                 the README table matches distros.json
 //   node scripts/matrix.mjs write                 rewrites the README table
 //   node scripts/matrix.mjs badges <jobs> <dir>   one endpoint JSON per cell, from the
-//                                                 run's jobs as JSON lines {name, conclusion}
+//                                                 run's jobs as JSON lines {name, conclusion, known}
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -67,18 +67,23 @@ function table() {
     .join('\n\n');
 }
 
+/** A leg's badge: known means it passed with expected failures (test.fail). */
+export function status(conclusion, known) {
+  if (conclusion === 'success') return known ? ['known issue', 'yellow'] : ['passing', 'brightgreen'];
+  if (!conclusion || conclusion === 'skipped' || conclusion === 'cancelled') return ['unknown', 'lightgrey'];
+  return ['failing', 'red'];
+}
+
 function badges(jobsFile, dir) {
   const results = new Map();
   for (const line of readFileSync(jobsFile, 'utf8').split('\n').filter(Boolean)) {
-    const { name, conclusion } = JSON.parse(line);
+    const { name, conclusion, known } = JSON.parse(line);
     const id = cellOf(name);
-    if (id) results.set(id, conclusion);
+    if (id) results.set(id, status(conclusion, known));
   }
   mkdirSync(dir, { recursive: true });
   for (const id of cells) {
-    const conclusion = results.get(id);
-    const [message, color] =
-      conclusion === 'success' ? ['passing', 'brightgreen'] : conclusion === 'failure' ? ['failing', 'red'] : [conclusion || 'not run', 'lightgrey'];
+    const [message, color] = results.get(id) ?? status();
     writeFileSync(join(dir, `${id}.json`), JSON.stringify({ schemaVersion: 1, label: id.split('-').pop(), message, color }));
   }
 }
