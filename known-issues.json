@@ -8,7 +8,7 @@
       "distros": ["ubuntu:26.04"],
       "workaround": "dummy-deb",
       "deps": { "libxml2": "" },
-      "fixedIn": "9.3.10"
+      "fixedIn": null
     },
     {
       "id": "el10-xvfb",
@@ -17,7 +17,7 @@
       "distros": ["rockylinux/rockylinux:10", "almalinux:10"],
       "workaround": "rpm-nodeps",
       "deps": { "xorg-x11-server-Xvfb": "" },
-      "fixedIn": "9.3.10"
+      "fixedIn": null
     },
     {
       "id": "suse-names",
