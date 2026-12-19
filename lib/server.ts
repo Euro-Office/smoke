@@ -38,11 +38,3 @@ export async function convert(request: APIRequestContext, url: string, from: str
   expect((await file.body()).subarray(0, 4).toString('latin1'), `start of the ${to}`).toBe(magic[to]);
 }
 
-/**
- * A known package issue on this distro, checked as an expected failure: once
- * fixed, the check passes and fails the run as a reminder to drop the entry.
- */
-export const knownIssue: string | undefined = {
-  // rpm on Fedora: work without manual nginx edits
-  fedora: 'https://github.com/Euro-Office/document-server-package/issues/53',
-}[(process.env.SMOKE_TARGET === 'package' && process.env.SMOKE_DISTRO?.split(':')[0]) || ''];

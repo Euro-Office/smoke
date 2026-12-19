@@ -2,13 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The README status table and its shields.io badges, both from distros.json.
-//   node scripts/matrix.mjs check                 the README table matches distros.json
-//   node scripts/matrix.mjs write                 rewrites the README table
+// The README status table and its shields.io badges, both from distros.json,
+// and the README known issues table from known-issues.json.
+//   node scripts/matrix.mjs check                 the README tables match the data
+//   node scripts/matrix.mjs write                 rewrites the README tables
 //   node scripts/matrix.mjs badges <jobs> <dir>   one endpoint JSON per cell, from the
 //                                                 run's jobs as JSON lines {name, conclusion, known}
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readmeTable } from '../lib/known-issues.ts';
 
 const root = join(import.meta.dirname, '..');
 const readme = join(root, 'README.md');
@@ -20,7 +22,6 @@ const images = [
 ];
 const arches = ['amd64', 'arm64'];
 const runs = 'https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule';
-const [start, end] = ['<!-- status:start -->', '<!-- status:end -->'];
 
 export const cell = (target, name, arch) => `${target}-${name.replace(/[^a-z0-9.]+/gi, '-')}-${arch}`;
 
@@ -94,23 +95,34 @@ function badges(jobsFile, dir) {
   }
 }
 
-const inReadme = () => {
-  const text = readFileSync(readme, 'utf8');
+// generated README blocks: <!-- name:start --> ... <!-- name:end -->
+const blocks = { status: table, 'known-issues': readmeTable };
+
+const inReadme = (text, name) => {
+  const [start, end] = [`<!-- ${name}:start -->`, `<!-- ${name}:end -->`];
   const [a, b] = [text.indexOf(start), text.indexOf(end)];
   if (a < 0 || b < a) throw new Error(`README.md has no ${start} ... ${end} block`);
-  return { text, a: a + start.length, b };
+  return { a: a + start.length, b };
 };
 
 if (process.argv[1] === import.meta.filename) {
   const [mode, ...args] = process.argv.slice(2);
   if (mode === 'badges') badges(args[0], args[1]);
   else if (mode === 'write') {
-    const { text, a, b } = inReadme();
-    writeFileSync(readme, `${text.slice(0, a)}\n${table()}\n${text.slice(b)}`);
+    let text = readFileSync(readme, 'utf8');
+    for (const [name, render] of Object.entries(blocks)) {
+      const { a, b } = inReadme(text, name);
+      text = `${text.slice(0, a)}\n${render()}\n${text.slice(b)}`;
+    }
+    writeFileSync(readme, text);
   } else if (mode === 'check') {
-    const { text, a, b } = inReadme();
-    if (text.slice(a, b).trim() !== table()) {
-      console.error('The README status table does not match distros.json: run node scripts/matrix.mjs write');
+    const text = readFileSync(readme, 'utf8');
+    const stale = Object.entries(blocks).filter(([name, render]) => {
+      const { a, b } = inReadme(text, name);
+      return text.slice(a, b).trim() !== render();
+    });
+    if (stale.length) {
+      console.error(`README ${stale.map(([n]) => n).join(', ')} out of date: run node scripts/matrix.mjs write`);
       process.exit(1);
     }
   } else {

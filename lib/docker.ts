@@ -3,7 +3,14 @@ import { writeFileSync } from 'node:fs';
 
 /** What a target hands to the checks: env for the workers, and how to clean up. */
 export interface Target {
-  env: { SMOKE_CONTAINER: string; SMOKE_URL: string; SMOKE_JWT_SECRET: string; SMOKE_FIXTURE_URL?: string };
+  env: {
+    SMOKE_CONTAINER: string;
+    SMOKE_URL: string;
+    SMOKE_JWT_SECRET: string;
+    SMOKE_FIXTURE_URL?: string;
+    SMOKE_PACKAGE_VERSION?: string;
+    SMOKE_WORKAROUNDS?: string;
+  };
   stop(): void;
 }
 

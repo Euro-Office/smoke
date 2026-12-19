@@ -1,0 +1,22 @@
+import { expect, test } from '@playwright/test';
+import type { Workaround } from '../../lib/known-issues';
+
+// The workarounds of known-issues.json the package install needed (see
+// package.ts): each one an expected failure while the package still declares
+// the dependency, so the leg shows as "known issue". A release that no longer
+// needs one fails, as a reminder to drop the entry.
+
+const known: Workaround[] = JSON.parse(process.env.SMOKE_WORKAROUNDS || '[]');
+
+for (const k of known) {
+  if (k.state === 'apply') {
+    test(`known issue ${k.id}: installed with ${k.workaround}`, () => {
+      test.fail(true, `known issue: ${k.issue}`);
+      expect(k.still, `dependencies the package still declares, see ${k.issue}`).toEqual([]);
+    });
+  } else {
+    test(`known issue ${k.id} is fixed in this version: remove the entry`, () => {
+      throw new Error(`${process.env.SMOKE_PACKAGE_VERSION} installs without the workaround (${k.issue}): drop ${k.id} from known-issues.json`);
+    });
+  }
+}

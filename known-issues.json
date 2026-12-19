@@ -1,0 +1,60 @@
+[
+  {
+    "id": "deb-libxml2",
+    "issue": "https://github.com/Euro-Office/document-server-package/commit/504cca3c9bb4ea7e5a3f059a312d27db5f0c9791",
+    "title": "the deb depends on libxml2, which Ubuntu 26.04 no longer has (the server bundles its own)",
+    "distros": ["ubuntu:26.04"],
+    "workaround": "dummy-deb",
+    "deps": { "libxml2": "" },
+    "fixedIn": "9.3.10"
+  },
+  {
+    "id": "el10-xvfb",
+    "issue": "https://github.com/Euro-Office/document-server-package/pull/27",
+    "title": "the rpm requires xorg-x11-server-Xvfb, which EL 10 no longer has (unused)",
+    "distros": ["rockylinux/rockylinux:10", "almalinux:10"],
+    "workaround": "rpm-nodeps",
+    "deps": { "xorg-x11-server-Xvfb": "" },
+    "fixedIn": "9.3.10"
+  },
+  {
+    "id": "suse-names",
+    "issue": "https://github.com/Euro-Office/document-server-package/issues/55",
+    "title": "the rpm requires Fedora package names",
+    "distros": ["opensuse/leap:16.0", "registry.suse.com/bci/bci-base:16.0"],
+    "workaround": "rpm-nodeps",
+    "deps": {
+      "libcurl": "libcurl4",
+      "liberation-mono-fonts": "liberation-fonts",
+      "liberation-sans-fonts": "liberation-fonts",
+      "liberation-serif-fonts": "liberation-fonts",
+      "libstdc++": "libstdc++6",
+      "vim-common": "vim"
+    },
+    "fixedIn": null
+  },
+  {
+    "id": "bci-missing",
+    "issue": "https://github.com/Euro-Office/document-server-package/issues/55",
+    "title": "the rpm requires certbot and xorg-x11-server-Xvfb, which SLES BCI doesn't have",
+    "distros": ["registry.suse.com/bci/bci-base:16.0"],
+    "workaround": "rpm-nodeps",
+    "deps": { "certbot": "", "xorg-x11-server-Xvfb": "" },
+    "fixedIn": null
+  },
+  {
+    "id": "fedora-nginx",
+    "issue": "https://github.com/Euro-Office/document-server-package/issues/53",
+    "title": "the rpm needs the manual nginx edits of the install docs",
+    "distros": ["fedora"],
+    "check": "nginx serves the server without manual edits",
+    "fixedIn": null
+  },
+  {
+    "id": "unit-order",
+    "issue": "https://github.com/Euro-Office/document-server-package/issues/54",
+    "title": "the ds-* units are ordered after redis-server.service only, Restart=always hides it",
+    "check": "the services start after the database, broker and redis",
+    "fixedIn": null
+  }
+]

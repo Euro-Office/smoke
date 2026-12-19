@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { docker, sh } from '../../lib/docker';
-import { convert, healthy, knownIssue } from '../../lib/server';
+import { checkIssue } from '../../lib/known-issues';
+import { convert, healthy } from '../../lib/server';
 
 // How the packaged services behave under systemd: enabled, ordered after what
 // they need, restarted after a crash, recovering from their backends and from
@@ -13,6 +14,24 @@ let container: string;
 let url: string;
 let services: string[]; // the ds-* units the package enabled
 let backends: string[]; // database, broker, redis and nginx units on this host
+
+/**
+ * A check entry of known-issues.json for this test: an expected failure until
+ * its fixedIn version, then a plain check that, once it passes on a release,
+ * fails as a reminder to drop the entry.
+ */
+function known() {
+  const k = checkIssue(test.info().title, process.env.SMOKE_DISTRO ?? '', process.env.SMOKE_PACKAGE_VERSION ?? '');
+  if (k && !k.fixed) test.fail(true, `known issue: ${k.issue}`);
+  if (k?.fixed && k.stale) test.info().annotations.push({ type: 'fixed known issue', description: k.id });
+}
+
+test.afterEach(({}, info) => {
+  const fixed = info.annotations.find((a) => a.type === 'fixed known issue');
+  if (fixed && info.status === 'passed') {
+    throw new Error(`known issue ${fixed.description} is fixed in this version: remove the entry from known-issues.json`);
+  }
+});
 
 test.beforeAll(() => {
   test.skip(process.env.SMOKE_TARGET !== 'package', 'only packages install systemd units');
@@ -40,7 +59,7 @@ test('the services are enabled and running', () => {
 
 test('nginx serves the server without manual edits', () => {
   test.skip(sh(container, 'test -f /etc/nginx/nginx.conf.packaged').code !== 0, 'the install docs edit no nginx file here');
-  test.fail(!!knownIssue, `known issue: ${knownIssue}`);
+  known();
   // the nginx.conf the package left, before the install docs' edits, for one request
   const { out } = sh(
     container,
@@ -52,9 +71,7 @@ test('nginx serves the server without manual edits', () => {
 });
 
 test('the services start after the database, broker and redis', () => {
-  // Restart=always covers a slow backend at boot, so this is a known gap, not an outage.
-  // Remove the marker once the units order themselves after their backends.
-  test.fail(true, 'ds-docservice and ds-converter are ordered after redis-server.service only');
+  known();
   const needed = backends.filter((u) => u !== 'nginx').map((u) => `${u}.service`);
   const missing = ['ds-docservice', 'ds-converter'].flatMap((unit) => {
     const after = sh(container, `systemctl show -p After --value ${unit}`).out.split(/\s+/);
