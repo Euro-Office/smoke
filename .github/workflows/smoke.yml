@@ -10,6 +10,8 @@
 #       artifact-name: packages-amd64   # optional, an artifact of the calling run
 #       artifact: '*.deb'               # image ref, path/glob in artifact-name, or URL
 #       distro: ubuntu:24.04            # package target only
+#       e2e: true                       # package target: DocumentServer's @smoke e2e specs too
+#       e2e-ref: ${{ github.sha }}      # the DocumentServer commit of a nightly package
 #
 # The checks come from the same release as this file (smoke-ref below), so the
 # pin above is the only version to bump. The reports (JUnit, HTML, container
@@ -48,6 +50,16 @@ on:
         required: false
         type: boolean
         default: false
+      e2e:
+        description: 'Package target: also run the @smoke e2e specs of DocumentServer, from the commit the package was built from'
+        required: false
+        type: boolean
+        default: false
+      e2e-ref:
+        description: 'DocumentServer commit or tag of the e2e specs, for packages that name no source commit and are no release'
+        required: false
+        type: string
+        default: ''
       smoke-ref:
         description: 'Ref of Euro-Office/smoke to run the checks from, to test a branch'
         required: false
@@ -64,7 +76,7 @@ jobs:
     # the org's self-hosted runners (LXD containers, also labelled
     # ubuntu-latest) can't give
     runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || inputs.target == 'package' && 'ubuntu-26.04' || 'ubuntu-latest' }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: read
@@ -92,6 +104,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
+      # Chromium for --e2e; the e2e specs' Playwright installs its own version, a no-op when cached
+      - name: Cache Chromium
+        if: inputs.e2e
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
+          restore-keys: ms-playwright-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Download the package artifact
         if: inputs.artifact-name != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -107,6 +128,8 @@ jobs:
           ARTIFACT_NAME: ${{ inputs.artifact-name }}
           DISTRO: ${{ inputs.distro }}
           NO_SERVER: ${{ inputs.no-server }}
+          E2E: ${{ inputs.e2e }}
+          E2E_REF: ${{ inputs.e2e-ref }}
         run: |
           echo "report=smoke-$(printf %s "$TARGET-$ARTIFACT-$DISTRO" | tr -c "A-Za-z0-9._-" -)" >> "$GITHUB_OUTPUT"
           if [[ -n "$ARTIFACT_NAME" ]]; then
@@ -118,6 +141,8 @@ jobs:
           args=(--artifact "$ARTIFACT")
           [[ -z "$DISTRO" ]] || args+=(--distro "$DISTRO")
           [[ "$NO_SERVER" != true ]] || args+=(--no-server)
+          [[ "$E2E" != true ]] || args+=(--e2e)
+          [[ -z "$E2E_REF" ]] || args+=(--e2e-ref "$E2E_REF")
           npx smoke "$TARGET" "${args[@]}"
 
       # Expected failures (test.fail) that did fail: a notice the README status
