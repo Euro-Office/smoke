@@ -7,7 +7,7 @@
 // release (weekly, for distro-side drift).
 //   node scripts/packages.mjs source <event> <schedule> <input>   main, release or a run id
 //   node scripts/packages.mjs pick <arch> <artifacts.json> [run-id]
-//                         the run id of the artifact packages-<arch>, or nothing
+//                         "<run id> <head sha>" of the artifact packages-<arch>, or nothing
 
 /** The weekly cron of documentserver.yml that installs the release packages. */
 export const weekly = '0 12 * * 1';
@@ -45,7 +45,7 @@ if (process.argv[1] === import.meta.filename) {
   else if (mode === 'pick') {
     const { readFileSync } = await import('node:fs');
     const a = pick(JSON.parse(readFileSync(args[1], 'utf8')), args[0], args[2]);
-    if (a) console.log(a.workflow_run.id);
+    if (a) console.log(a.workflow_run.id, a.workflow_run.head_sha);
   } else {
     console.error('usage: packages.mjs source <event> <schedule> <input> | pick <arch> <artifacts.json> [run-id]');
     process.exit(2);
