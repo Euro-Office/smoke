@@ -35,7 +35,7 @@ jobs:
         run: npm run diagram && git diff --exit-code docs/structure.svg
       - run: shellcheck targets/package-install.sh fixtures/make-odf.sh scripts/push-badges.sh
       - run: node --test scripts/*.test.mjs
-      - name: The README tables match distros.json and known-issues.json
+      - name: The README status table matches distros.json
         run: node scripts/matrix.mjs check
       - name: Check distros.json
         run: >-
