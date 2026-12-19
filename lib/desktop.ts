@@ -1,9 +1,9 @@
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, openSync, readFileSync, symlinkSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { mkdtempSync, openSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { type PageTarget, Page, listPages } from './cdp';
+import { prepareKeychain } from './keychain';
 
 export const PORT = 9333;
 // Page.captureScreenshot hangs on a window macOS considers occluded
@@ -48,16 +48,7 @@ export class App {
     const exe = process.env.SMOKE_APP_EXE!;
     const mac = process.platform === 'darwin';
     const out = openSync(app.log, 'w');
-    // The temp home hides the keychains, and the app adds its crypto key to the
-    // default one at first start: without one it waits on a "Keychain Not
-    // Found" dialog. CI points SMOKE_KEYCHAINS at a folder with an unlocked one.
-    if (mac) {
-      mkdirSync(join(app.home, 'Library'));
-      symlinkSync(
-        process.env.SMOKE_KEYCHAINS || join(homedir(), 'Library/Keychains'),
-        join(app.home, 'Library/Keychains'),
-      );
-    }
+    if (mac) prepareKeychain(app.home);
     app.process = spawn(exe, [...SWITCHES, ...(mac ? MAC_DEFAULTS : [file])], {
       stdio: ['ignore', out, out],
       detached: process.platform !== 'win32',

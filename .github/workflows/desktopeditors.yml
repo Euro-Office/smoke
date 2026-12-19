@@ -127,20 +127,6 @@ jobs:
         if: steps.asset.outputs.file && runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends xvfb xauth desktop-file-utils xdg-utils
 
-      # At its first start the app adds asc-desktop-crypto-key to the default
-      # keychain on the main thread; the runner's is locked and would wait for
-      # a password forever. Each launch's temp home links this folder as its
-      # Library/Keychains, where an unlocked login keychain is the default.
-      - name: Create an unlocked keychain
-        if: steps.asset.outputs.file && runner.os == 'macOS'
-        run: |
-          dir=$RUNNER_TEMP/keychains
-          mkdir -p "$dir"
-          security create-keychain -p smoke "$dir/login.keychain-db"
-          security set-keychain-settings "$dir/login.keychain-db"
-          security unlock-keychain -p smoke "$dir/login.keychain-db"
-          echo "SMOKE_KEYCHAINS=$dir" >> "$GITHUB_ENV"
-
       - name: Smoke
         if: steps.asset.outputs.file
         env:
