@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { docker, sh } from '../../lib/docker';
-import { checkIssue, seeAlso } from '../../lib/known-issues';
+import { known, remindFixed } from '../../lib/known-check';
 import { convert, healthy } from '../../lib/server';
 
 // How the packaged services behave under systemd: enabled, ordered after what
@@ -15,23 +15,8 @@ let url: string;
 let services: string[]; // the ds-* units the package enabled
 let backends: string[]; // database, broker, redis and nginx units on this host
 
-/**
- * A check entry of known-issues.json for this test: an expected failure until
- * its fixedIn version, then a plain check that, once it passes on a release,
- * fails as a reminder to drop the entry.
- */
-function known() {
-  const k = checkIssue(test.info().title, process.env.SMOKE_DISTRO ?? '', process.env.SMOKE_PACKAGE_VERSION ?? '');
-  if (k && !k.fixed) test.fail(true, `known issue: ${seeAlso(k.issue)}`);
-  if (k?.fixed && k.stale) test.info().annotations.push({ type: 'fixed known issue', description: k.id });
-}
-
-test.afterEach(({}, info) => {
-  const fixed = info.annotations.find((a) => a.type === 'fixed known issue');
-  if (fixed && info.status === 'passed') {
-    throw new Error(`known issue ${fixed.description} is fixed in this version: remove the entry from known-issues.json`);
-  }
-});
+// known(): a check of known-issues.json; once it passes, a reminder instead of a failure
+test.afterEach(remindFixed);
 
 test.beforeAll(() => {
   test.skip(process.env.SMOKE_TARGET !== 'package', 'only packages install systemd units');
