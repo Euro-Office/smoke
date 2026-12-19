@@ -22,7 +22,7 @@
       "name": "package", "label": "available", "status": "done",
       "brings": ["distro container, systemd PID 1", ".deb / .rpm, documented steps", "amd64 + arm64, matrix below"],
       "checks": ["all server checks, plus:", "units active + enabled, start order", "kill -9 → restarted · DB/MQ restart", "container restart → all back", "--e2e: DS @smoke specs, source commit"],
-      "runs": ["packages from main daily", "release on PRs + weekly", "~4-5 min per distro + arch"]
+      "runs": ["main daily, else release", "release on PRs + weekly", "~4-5 min per distro + arch"]
     },
     {
       "name": "nextcloud", "label": "connector repo", "status": "prog",

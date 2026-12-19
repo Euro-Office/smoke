@@ -8,18 +8,30 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { nightly, pick, source, weekly } from './packages.mjs';
+import { fallback, nightly, pick, source, weekly } from './packages.mjs';
 
 test('the daily run installs main, the weekly run the release', () => {
   const workflow = readFileSync(new URL('../.github/workflows/documentserver.yml', import.meta.url), 'utf8');
   const crons = [...workflow.matchAll(/- cron: '([^']+)'/g)].map((m) => m[1]);
   assert.ok(crons.includes(weekly), `documentserver.yml has no cron '${weekly}'`);
-  assert.equal(workflow.split(`github.event.schedule != '${weekly}'`).length - 1, 2, 'the nightly jobs skip the weekly run');
+  assert.equal(workflow.split(`github.event.schedule != '${weekly}'`).length - 1, 3, 'the nightly jobs and the badges skip the weekly run');
   for (const cron of crons) assert.equal(source('schedule', cron, ''), cron === weekly ? 'release' : 'main');
   assert.equal(source('workflow_dispatch', '', ''), 'main');
   assert.equal(source('workflow_dispatch', '', 'release'), 'release');
   assert.equal(source('workflow_dispatch', '', '50411318735'), '50411318735');
   assert.throws(() => source('workflow_dispatch', '', '1/../x'));
+});
+
+test('main without packages for every arch falls back to the release, a given run never does', () => {
+  assert.equal(fallback('main', '7 abc', '8 def'), 'main');
+  assert.equal(fallback('main', '', ''), 'release');
+  assert.equal(fallback('main', '7 abc', ''), 'release');
+  assert.equal(fallback('main'), 'release');
+  assert.equal(fallback('release', '', ''), 'release');
+  assert.equal(fallback('50411318735', '', ''), '50411318735');
+  const cli = (...args) => execFileSync('node', [fileURLToPath(new URL('packages.mjs', import.meta.url)), 'fallback', ...args], { encoding: 'utf8' });
+  assert.equal(cli('main', '', '8 def'), 'release\n');
+  assert.equal(cli('main', '7 abc', '8 def'), 'main\n');
 });
 
 const artifact = (name, run, created, more = {}) => ({

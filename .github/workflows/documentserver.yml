@@ -6,7 +6,8 @@
 # and the Helm chart) and an image the checks must fail on; the daily and
 # manual runs add the nightly images, the chart with them and the packages
 # DocumentServer's nightly built from main on every distro and arch in
-# distros.json. The weekly run installs the release packages there instead,
+# distros.json (the release ones while the nightly keeps none, see #17).
+# The weekly run installs the release packages there instead,
 # for distro-side drift (base images, dependencies); its results stay out of
 # the README badges.
 
@@ -70,7 +71,9 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   # The packages of the distro legs, see scripts/packages.mjs. Without
-  # packages from main the legs fail, never falling back to the release.
+  # packages from main the legs install the release, with a warning and
+  # "(release)" on the badges, until the nightly keeps them (#17). A given
+  # DocumentServer run without packages fails the legs instead.
   packages:
     needs: [release]
     if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
@@ -92,10 +95,29 @@ jobs:
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ github.event.schedule }}
           INPUT: ${{ inputs.packages }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
           RELEASE_AMD64: ${{ needs.release.outputs.amd64 }}
           RELEASE_ARM64: ${{ needs.release.outputs.arm64 }}
         run: |
           source=$(node scripts/packages.mjs source "$EVENT" "$SCHEDULE" "$INPUT")
+          declare -A picked=()
+          if [[ "$source" != release ]]; then
+            [[ "$source" == main ]] && run= || run=$source
+            for arch in amd64 arm64; do
+              if [[ -n "$run" ]]; then
+                gh api "repos/Euro-Office/DocumentServer/actions/runs/$run/artifacts?per_page=100" --jq .artifacts
+              else
+                gh api "repos/Euro-Office/DocumentServer/actions/artifacts?name=packages-$arch&per_page=100" --jq .artifacts
+              fi > "$RUNNER_TEMP/artifacts.json"
+              # the packages name no source commit: the e2e specs come from the run's head
+              picked[$arch]=$(node scripts/packages.mjs pick "$arch" "$RUNNER_TEMP/artifacts.json" "$run")
+            done
+            to=$(node scripts/packages.mjs fallback "$source" "${picked[amd64]}" "${picked[arm64]}")
+            if [[ "$to" != "$source" ]]; then
+              echo "::warning::no packages from DocumentServer's nightly on $(date -u +%F) (packages-<arch>, kept two days), testing release $RELEASE_TAG until Euro-Office/smoke#17"
+              source=$to
+            fi
+          fi
           echo "source=$source" >> "$GITHUB_OUTPUT"
           if [[ "$source" == release ]]; then
             [[ -n "$RELEASE_AMD64" ]] || { echo "::error::no release packages, see the release job"; exit 1; }
@@ -103,22 +125,12 @@ jobs:
             { echo "amd64=$(jq -c "$none" <<<"$RELEASE_AMD64")"; echo "arm64=$(jq -c "$none" <<<"$RELEASE_ARM64")"; } >> "$GITHUB_OUTPUT"
             exit
           fi
-          [[ "$source" == main ]] && run= || run=$source
           for arch in amd64 arm64; do
-            if [[ -n "$run" ]]; then
-              gh api "repos/Euro-Office/DocumentServer/actions/runs/$run/artifacts?per_page=100" --jq .artifacts
-            else
-              gh api "repos/Euro-Office/DocumentServer/actions/artifacts?name=packages-$arch&per_page=100" --jq .artifacts
-            fi > "$RUNNER_TEMP/artifacts.json"
-            # the packages name no source commit: the e2e specs come from the run's head
-            picked=$(node scripts/packages.mjs pick "$arch" "$RUNNER_TEMP/artifacts.json" "$run")
-            read -r id sha <<<"$picked"
+            read -r id sha <<<"${picked[$arch]}"
             if [[ -n "$id" ]]; then
               echo "packages-$arch of https://github.com/Euro-Office/DocumentServer/actions/runs/$id"
-            elif [[ -n "$run" ]]; then
-              echo "::error::no packages-$arch in DocumentServer run $run"
             else
-              echo "::error::no packages from DocumentServer's nightly on $(date -u +%F) (packages-$arch, kept two days)"
+              echo "::error::no packages-$arch in DocumentServer run $run"
             fi
             # without a run id the legs fail, see smoke.yml
             echo "$arch=$(jq -c --arg arch "$arch" --arg id "$id" --arg sha "$sha" '[.[] | select(.arch == $arch) | . + {artifact: "*.\(.type)",
@@ -305,10 +317,13 @@ jobs:
       smoke-ref: ${{ github.sha }}
 
   # One shields.io endpoint per cell of the README status table, from this
-  # run's legs, force-pushed as a single commit to the badges branch.
+  # run's legs, force-pushed as a single commit to the badges branch. Not
+  # from the weekly run or the packages of a given DocumentServer run.
   badges:
     needs: [nightly, helm-nightly, packages, packages-amd64, packages-arm64]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.packages.outputs.source == 'main' }}
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event.schedule != '0 12 * * 1'
+      && (needs.packages.outputs.source == 'main' || needs.packages.outputs.source == 'release') }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -325,6 +340,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
+          SOURCE: ${{ needs.packages.outputs.source }}
         run: |
           # known: the leg passed with expected failures, see "Report known issues" in smoke.yml
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --paginate \
@@ -334,7 +350,7 @@ jobs:
                 --jq 'any(.[]; .title == "known issue")')
               jq -c --argjson known "$known" '. + {known: $known}' <<<"$job"
             done > "$RUNNER_TEMP/jobs.jsonl"
-          node scripts/matrix.mjs badges "$RUNNER_TEMP/jobs.jsonl" "$RUNNER_TEMP/badges"
+          node scripts/matrix.mjs badges "$RUNNER_TEMP/jobs.jsonl" "$RUNNER_TEMP/badges" "$SOURCE"
       - name: Push them to the badges branch
         env:
           GH_TOKEN: ${{ github.token }}

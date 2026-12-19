@@ -4,10 +4,12 @@
 
 // Which DocumentServer packages the distro legs of documentserver.yml install:
 // the ones DocumentServer's nightly built from main (daily), or the latest
-// release (weekly, for distro-side drift).
+// release (weekly, for distro-side drift). The daily run falls back to the
+// release while the nightly keeps no packages (Euro-Office/smoke#17).
 //   node scripts/packages.mjs source <event> <schedule> <input>   main, release or a run id
 //   node scripts/packages.mjs pick <arch> <artifacts.json> [run-id]
 //                         "<run id> <head sha>" of the artifact packages-<arch>, or nothing
+//   node scripts/packages.mjs fallback <source> <amd64 pick> <arm64 pick>   the source to install
 
 /** The weekly cron of documentserver.yml that installs the release packages. */
 export const weekly = '0 12 * * 1';
@@ -39,6 +41,9 @@ export function pick(artifacts, arch, runId) {
     .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
 }
 
+/** main without packages for every arch falls back to the release; a given run id never does. */
+export const fallback = (source, amd64, arm64) => (source === 'main' && !(amd64 && arm64) ? 'release' : source);
+
 if (process.argv[1] === import.meta.filename) {
   const [mode, ...args] = process.argv.slice(2);
   if (mode === 'source') console.log(source(...args));
@@ -46,8 +51,9 @@ if (process.argv[1] === import.meta.filename) {
     const { readFileSync } = await import('node:fs');
     const a = pick(JSON.parse(readFileSync(args[1], 'utf8')), args[0], args[2]);
     if (a) console.log(a.workflow_run.id, a.workflow_run.head_sha);
-  } else {
-    console.error('usage: packages.mjs source <event> <schedule> <input> | pick <arch> <artifacts.json> [run-id]');
+  } else if (mode === 'fallback') console.log(fallback(...args));
+  else {
+    console.error('usage: packages.mjs source <event> <schedule> <input> | pick <arch> <artifacts.json> [run-id] | fallback <source> <amd64 pick> <arm64 pick>');
     process.exit(2);
   }
 }
