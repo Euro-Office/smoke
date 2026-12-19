@@ -5,7 +5,8 @@ import { type Workaround, seeAlso } from '../../lib/known-issues';
 // The workarounds of known-issues.json the package install needed (see
 // package.ts): each one an expected failure while the package still declares
 // the dependency, so the leg shows as "known issue". A release that no longer
-// needs one passes with a reminder to drop the entry (also "known issue").
+// needs one, or a nightly before fixedIn, passes with a reminder to set
+// fixedIn or drop the entry (also "known issue").
 
 const known: Workaround[] = JSON.parse(process.env.SMOKE_WORKAROUNDS || '[]');
 
@@ -19,7 +20,7 @@ for (const k of known) {
     test(`known issue ${k.id} is fixed in this version: remove the entry`, () => {
       test.info().annotations.push({
         type: FIXED,
-        description: `${k.id}: ${process.env.SMOKE_PACKAGE_VERSION} installs without ${k.workaround}: remove the entry from known-issues.json (${seeAlso(k.issue)})`,
+        description: `${k.id}: ${process.env.SMOKE_PACKAGE_VERSION} installs without ${k.workaround}: set fixedIn or remove the entry from known-issues.json (${seeAlso(k.issue)})`,
       });
     });
   }

@@ -56,7 +56,7 @@ export interface Workaround {
   workaround: string;
   /** dependencies of the entry the package still declares */
   still: string[];
-  /** apply: the workaround is needed; stale: a release without the bug, drop the entry */
+  /** apply: the workaround is needed; stale: no longer needed, set fixedIn or drop the entry */
   state: 'apply' | 'stale';
 }
 
@@ -64,7 +64,8 @@ export interface Workaround {
  * What to do about the workaround entries for a package. Applied only while
  * the package still declares a dependency the entry covers and fixedIn isn't
  * reached; past fixedIn the plain install shows whether it is fixed. A
- * release without the bug marks the entry stale; a nightly just skips it.
+ * package without the bug marks the entry stale: any package before fixedIn
+ * (main may have the fix first), from fixedIn on only releases, like remindFixed.
  */
 export function workarounds(distro: string, version: string, deps: string[], entries = knownIssues): Workaround[] {
   return entries
@@ -73,7 +74,7 @@ export function workarounds(distro: string, version: string, deps: string[], ent
       const still = Object.keys(k.deps ?? {}).filter((d) => deps.includes(d));
       const base = { id: k.id, issue: k.issue, workaround: k.workaround!, still };
       if (still.length && !reached(version, k.fixedIn)) return [{ ...base, state: 'apply' }];
-      if (!still.length && isRelease(version)) return [{ ...base, state: 'stale' }];
+      if (!still.length && (isRelease(version) || !reached(version, k.fixedIn))) return [{ ...base, state: 'stale' }];
       return [];
     });
 }

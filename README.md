@@ -102,7 +102,7 @@ Known package bugs come from [`known-issues.json`](known-issues.json), see [Know
 Package bugs the checks work around, so the rest of a leg still runs and shows as "known issue". Each entry is either a workaround of the install (`dummy-deb`: an empty package of the name, what `equivs` would build; `rpm-nodeps`: the requirements with the distro's names, then `rpm -i --nodeps` as the install docs do) or a check that is an expected failure:
 
 - A workaround only applies while the package still declares the dependency and its version is below `fixedIn`; from `fixedIn` on the plain install runs, so a bug that is still there fails the leg
-- An entry that no longer shows (a check that passes, or a release that installs without the workaround) passes the leg with a "remove the entry" warning, so it still shows as "known issue". From `fixedIn` on, only releases warn: a nightly past it tells nothing new
+- An entry that no longer shows (a check that passes, or a package that installs without the workaround) passes the leg with a "set fixedIn or remove the entry" warning, so it still shows as "known issue". From `fixedIn` on, only releases warn: a nightly past it tells nothing new
 - To drop an entry: delete it from `known-issues.json`, run `node scripts/matrix.mjs write` and tick it off in the overview issue. CI checks this table against the file
 
 <!-- known-issues:start -->
