@@ -153,12 +153,15 @@ jobs:
           [[ -z "$IMAGE_TAG" ]] || args+=(--image-tag "$IMAGE_TAG")
           npx smoke "$TARGET" "${args[@]}"
 
-      # Expected failures (test.fail) that did fail: a notice the README status
-      # badges show as "known issue"
+      # Expected failures (test.fail) that did fail, and known issues that no
+      # longer show (lib/known-check.ts): the README status badges show both
+      # as "known issue"
       - name: Report known issues
         run: |
           known=$(jq '[.. | objects | select(.expectedStatus? == "failed" and .status? == "expected")] | length' reports/results.json)
           if (( known > 0 )); then echo "::notice title=known issue::$known expected failures, see the test report"; fi
+          jq -r '.. | objects | .annotations? // empty | .[] | select(.type == "known issue fixed") | .description' reports/results.json |
+            sort -u | while read -r fixed; do echo "::warning title=known issue::fixed: $fixed"; done
 
       - name: Upload reports
         if: failure()
