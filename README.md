@@ -1,6 +1,6 @@
 # Euro-Office smoke tests
 
-Fast checks that a built Euro-Office artifact works: Docker images and deb/rpm packages now, the Nextcloud integration and the desktop editors later.
+Fast checks that a built Euro-Office artifact works: Docker images, deb/rpm packages, the Helm chart and the desktop editors.
 
 One command brings the artifact up and runs the shared checks against it, the same locally and in CI.
 
@@ -40,6 +40,12 @@ The daily run of the latest release packages and the nightly images, from [`dist
 | --- | --- | --- |
 | documentserver | [![image-documentserver-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/image-documentserver-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) | [![image-documentserver-arm64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/image-documentserver-arm64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |
 | cluster-docs | [![image-cluster-docs-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/image-cluster-docs-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |  |
+
+**Helm chart with the nightly images**
+
+| Chart | amd64 | arm64 |
+| --- | --- | --- |
+| docs (Kubernetes-Docs main) | [![helm-docs-amd64](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/helm-docs-amd64.json)](https://github.com/Euro-Office/smoke/actions/workflows/documentserver.yml?query=event%3Aschedule) |  |
 <!-- status:end -->
 
 ## Run locally
@@ -59,6 +65,9 @@ npx smoke package --artifact https://github.com/Euro-Office/DocumentServer/relea
 # plus DocumentServer's own @smoke e2e specs in Chromium
 npx smoke package --artifact euro-office-documentserver_9.3.9-0_amd64.deb --distro ubuntu:24.04 --e2e
 
+# the Helm chart (oci://, a .tgz URL or a checkout) in a kind cluster, with the images of a tag
+npx smoke helm --artifact https://github.com/Euro-Office/Kubernetes-Docs/archive/refs/heads/main.tar.gz --image-tag nightly
+
 # Playwright arguments go after --
 npx smoke image --artifact ghcr.io/euro-office/cluster-docs:nightly --no-server -- --grep x2t
 ```
@@ -69,6 +78,8 @@ Reports end up in `reports/`: `junit.xml`, `html/` and the container logs.
 
 - `image`: runs the image as it is, with port 80 published. Images that serve nothing there, such as `cluster-docs` (its services need a database, a broker and redis next to them), run with `--no-server` and get the file checks only
 - `package`: boots the distro with systemd as PID 1 (a privileged container with the host's cgroups), installs PostgreSQL, RabbitMQ and redis and then the `.deb` (Ubuntu, Debian) or `.rpm` (Fedora; Rocky and Alma Linux with EPEL and the RabbitMQ repository; openSUSE and SLES with zypper) the way the [install docs](https://github.com/Euro-Office/documentation/tree/main/docs/installation) say, nginx edits included. The package's own units start the services
+
+- `helm`: creates a one-node [kind](https://kind.sigs.k8s.io) cluster (its node limited to 6 GB), installs the NFS provisioner, RabbitMQ and PostgreSQL the way the [chart's README](https://github.com/Euro-Office/Kubernetes-Docs#deploy-prerequisites) says (Redis only serves the non-default editor storage modes), then the chart with `images.tag` from `--image-tag` (`--set key=value` adds chart values). The checks reach the `documentserver` service on a node port and run the file checks in the converter pod (`kubectl exec`, as the image's `ds` user). Needs kind, kubectl and helm. The cluster is deleted after the run, its logs stay in `reports/`
 
 - `desktop`: installs the desktop editors for the OS it runs on: copies the app out of a `.dmg` (or a given `.app`) into a temp folder on macOS, runs the Inno Setup `.exe` silently on Windows, `apt-get install`s the `.deb` on Linux. Windows and Linux install system-wide, so they only run in CI (`CI` set). See [Desktop](#desktop)
 
@@ -81,6 +92,7 @@ Reports end up in `reports/`: `junit.xml`, `html/` and the container logs.
 - Fonts: `AllFonts.js` and `font_selection.bin` exist and aren't empty
 - nginx (packages): where the install docs edit nginx, the server also answers with the nginx config the package left
 - e2e (packages, `--e2e`): after the other checks, enables the example app the way the [install docs](https://github.com/Euro-Office/documentation/blob/main/docs/installation/example.md) say and runs the `@smoke` specs of [DocumentServer's `e2e/`](https://github.com/Euro-Office/DocumentServer/tree/main/e2e) (open each editor) in Chromium against the package. The specs come from the commit the package was built from: `--e2e-ref`, else the commit its `NOTICE` names, else the release tag of its version. Anything else fails instead of using main. Their reports land in `reports/e2e/`, a failing spec fails the run
+- Kubernetes (helm): every pod is ready, and after a `kubectl rollout restart` of docservice and converter the server is healthy and converts again
 - systemd (packages): the `ds-*` units and their backends are enabled and active, systemd restarts a killed `ds-converter` and `ds-docservice`, and the server recovers from a database and broker restart and from a container restart
 
 Known issues are marked as expected failures, so they show up once fixed:
@@ -128,7 +140,7 @@ jobs:
 
 Pin the workflow to a release commit with its tag in a comment: the checks come from the same release, so there is one version to bump, and Renovate bumps such pins with the org preset. `smoke-ref` runs the checks from another ref, to try a branch. The reports are uploaded as an artifact when a check fails.
 
-This repo's [DocumentServer workflow](.github/workflows/documentserver.yml) runs the latest release images (amd64 and arm64) and the Ubuntu deb with `--e2e` on every pull request, and checks that the checks fail on the nightly image without libatomic. The daily run adds the nightly images and the release packages, with `--e2e`, on every entry of [`distros.json`](distros.json): distro, package type, arch and tier. `supported` are the distros the install docs cover, `candidate` the ones worth knowing about, SUSE included, which has no install docs and gets the Fedora steps with zypper. Both are report-only for now. DocumentServer's nightly reads the same file for the packages built from main.
+This repo's [DocumentServer workflow](.github/workflows/documentserver.yml) runs the latest release images (amd64 and arm64), the Ubuntu deb with `--e2e` and the Helm chart from Kubernetes-Docs main with the release images on every pull request, and checks that the checks fail on the nightly image without libatomic. The daily run adds the nightly images, the chart with them and the release packages, with `--e2e`, on every entry of [`distros.json`](distros.json): distro, package type, arch and tier. `supported` are the distros the install docs cover, `candidate` the ones worth knowing about, SUSE included, which has no install docs and gets the Fedora steps with zypper. Both are report-only for now. DocumentServer's nightly reads the same file for the packages built from main.
 
 ## Releasing
 

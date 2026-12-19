@@ -37,10 +37,10 @@
       "runs": ["Windows x64 + arm64", "macOS arm64", "Linux deb · rpm planned"]
     },
     {
-      "name": "helm", "label": "planned", "status": "plan",
-      "brings": ["kind cluster in Docker", "Kubernetes-Docs Helm chart", "+ PostgreSQL, RabbitMQ, Redis"],
-      "checks": ["all server checks via the service", "pods ready, rollout restart"],
-      "runs": ["nightly image", "time tbd"]
+      "name": "helm", "label": "available", "status": "done",
+      "brings": ["one-node kind cluster, 6 GB", "NFS, RabbitMQ, PostgreSQL", "Kubernetes-Docs chart"],
+      "checks": ["all server checks via the service", "file checks in the converter pod", "pods ready, rollout restart"],
+      "runs": ["release images on PRs", "nightly images daily", "~4 min per run in CI"]
     }
   ],
   "matrix": {

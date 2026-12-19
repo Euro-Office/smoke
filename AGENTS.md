@@ -2,12 +2,12 @@
 
 ## What this repo is
 
-Smoke tests for built Euro-Office artifacts (Docker images, deb/rpm packages, desktop editors; Helm planned): one CLI, the same locally and in CI (Node 22 + Playwright Test).
+Smoke tests for built Euro-Office artifacts (Docker images, deb/rpm packages, Helm chart, desktop editors): one CLI, the same locally and in CI (Node 22 + Playwright Test).
 
 ## Run locally
 
-- `npm ci`, then `npx smoke <target> --artifact <ref>` (`image`, `package`, `desktop`; see the README)
-- Docker runs one after another, always with `--memory` (the targets pass `--memory 4g`). Slow matrix runs belong in CI
+- `npm ci`, then `npx smoke <target> --artifact <ref>` (`image`, `package`, `helm`, `desktop`; see the README)
+- Docker runs one after another, always with `--memory` (the targets pass `--memory 4g`, the helm target's kind node gets 6g). Slow matrix runs belong in CI
 
 ## Rules
 

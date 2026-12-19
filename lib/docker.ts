@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 
 /** What a target hands to the checks: env for the workers, and how to clean up. */
 export interface Target {
-  env: { SMOKE_CONTAINER: string; SMOKE_URL: string; SMOKE_JWT_SECRET: string };
+  env: { SMOKE_CONTAINER: string; SMOKE_URL: string; SMOKE_JWT_SECRET: string; SMOKE_FIXTURE_URL?: string };
   stop(): void;
 }
 
@@ -12,12 +12,23 @@ export function docker(...args: string[]): string {
   return execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
 }
 
-/** Runs a shell script in the container; returns the exit code and stdout+stderr. */
+/** Runs kubectl against the helm target's cluster (KUBECONFIG) and returns its stdout; throws on a non-zero exit. */
+export function kubectl(...args: string[]): string {
+  return execFileSync('kubectl', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
+}
+
+/**
+ * Runs a shell script in the container, or for the helm target in a workload
+ * such as deploy/converter; returns the exit code and stdout+stderr. A pod
+ * runs as its image's user, so there the user is checked instead of switched.
+ */
 export function sh(container: string, script: string, user?: string): { code: number | null; out: string } {
-  const r = spawnSync('docker', ['exec', ...(user ? ['-u', user] : []), container, 'sh', '-c', script], {
-    encoding: 'utf8',
-    maxBuffer: 64 << 20,
-  });
+  const [cmd, ...args] =
+    process.env.SMOKE_TARGET === 'helm'
+      ? ['kubectl', 'exec', container, '--', 'sh', '-c',
+          user ? `[ "$(id -un)" = ${user} ] || { echo "runs as $(id -un), not ${user}"; exit 1; }\n${script}` : script]
+      : ['docker', 'exec', ...(user ? ['-u', user] : []), container, 'sh', '-c', script];
+  const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20 });
   return { code: r.status, out: r.stdout + r.stderr };
 }
 
