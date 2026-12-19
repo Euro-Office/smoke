@@ -52,7 +52,8 @@ else
   install_rpm() { if command -v zypper >/dev/null; then zypper -nq install --allow-unsigned-rpm "$@"; else dnf install -yq --allowerasing "$@"; fi; }
   if command -v zypper >/dev/null; then
     # SUSE has no install docs: the Fedora steps with zypper
-    install_rpm postgresql-server postgresql-contrib valkey rabbitmq-server nginx
+    # gawk: BCI has no awk, which the nginx edit below needs
+    install_rpm postgresql-server postgresql-contrib valkey rabbitmq-server nginx gawk
     systemctl enable --now postgresql # its first start creates the cluster
     # valkey runs one instance per /etc/valkey/<name>.conf
     install -m 0640 -g valkey /etc/valkey/default.conf.example /etc/valkey/default.conf
