@@ -1,0 +1,43 @@
+// SPDX-FileCopyrightText: 2026 Euro-Office contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { nightly, pick, source, weekly } from './packages.mjs';
+
+test('the daily run installs main, the weekly run the release', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/documentserver.yml', import.meta.url), 'utf8');
+  const crons = [...workflow.matchAll(/- cron: '([^']+)'/g)].map((m) => m[1]);
+  assert.ok(crons.includes(weekly), `documentserver.yml has no cron '${weekly}'`);
+  for (const cron of crons) assert.equal(source('schedule', cron, ''), cron === weekly ? 'release' : 'main');
+  assert.equal(source('workflow_dispatch', '', ''), 'main');
+  assert.equal(source('workflow_dispatch', '', 'release'), 'release');
+  assert.equal(source('workflow_dispatch', '', '50411318735'), '50411318735');
+  assert.throws(() => source('workflow_dispatch', '', '1/../x'));
+});
+
+const artifact = (name, run, created, more = {}) => ({
+  name,
+  expired: false,
+  created_at: created,
+  workflow_run: { id: run, head_branch: nightly, head_repository_id: 1, repository_id: 1, ...more },
+});
+
+test('picks the newest unexpired packages of the nightly, or of a given run', () => {
+  const artifacts = [
+    artifact('packages-amd64', 1, '2026-12-18T12:00:00Z'),
+    artifact('packages-amd64', 2, '2026-12-19T12:00:00Z'),
+    artifact('packages-arm64', 3, '2026-12-19T13:00:00Z'),
+    artifact('packages-amd64', 4, '2026-12-19T14:00:00Z', { head_branch: 'release/v9.3.10' }),
+    // a fork's branch of the same name
+    artifact('packages-amd64', 5, '2026-12-19T15:00:00Z', { head_repository_id: 2 }),
+    { ...artifact('packages-amd64', 6, '2026-12-19T16:00:00Z'), expired: true },
+  ];
+  assert.equal(pick(artifacts, 'amd64').workflow_run.id, 2);
+  assert.equal(pick(artifacts, 'arm64').workflow_run.id, 3);
+  assert.equal(pick(artifacts, 'amd64', '4').workflow_run.id, 4);
+  assert.equal(pick(artifacts, 'arm64', '4'), undefined);
+  assert.equal(pick(artifacts, 'amd64', '6'), undefined);
+  assert.equal(pick([], 'amd64'), undefined);
+});

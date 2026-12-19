@@ -4,8 +4,11 @@
 # Runs the checks against the published DocumentServer artifacts. Pull
 # requests run the latest release (the images on both arches, the Ubuntu deb
 # and the Helm chart) and an image the checks must fail on; the daily and
-# manual runs add the nightly images, the chart with them and the release
-# packages on every distro and arch in distros.json.
+# manual runs add the nightly images, the chart with them and the packages
+# DocumentServer's nightly built from main on every distro and arch in
+# distros.json. The weekly run installs the release packages there instead,
+# for distro-side drift (base images, dependencies); its results stay out of
+# the README badges.
 
 name: DocumentServer
 
@@ -16,7 +19,15 @@ on:
   schedule:
     # after the nightly images are published
     - cron: '0 10 * * *'
+    # the release packages, see scripts/packages.mjs
+    - cron: '0 12 * * 1'
   workflow_dispatch:
+    inputs:
+      packages:
+        description: 'Packages for the distro legs: main (the nightly), release, or the id of a DocumentServer run with packages-<arch> artifacts'
+        required: false
+        type: string
+        default: main
 
 permissions: {}
 
@@ -56,6 +67,59 @@ jobs:
             echo "amd64=$(matrix amd64)"
             echo "arm64=$(matrix arm64)"
           } >> "$GITHUB_OUTPUT"
+
+  # The packages of the distro legs, see scripts/packages.mjs. Without
+  # packages from main the legs fail, never falling back to the release.
+  packages:
+    needs: [release]
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      source: ${{ steps.matrix.outputs.source }}
+      amd64: ${{ steps.matrix.outputs.amd64 }}
+      arm64: ${{ steps.matrix.outputs.arm64 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pick the packages
+        id: matrix
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT: ${{ inputs.packages }}
+          RELEASE_AMD64: ${{ needs.release.outputs.amd64 }}
+          RELEASE_ARM64: ${{ needs.release.outputs.arm64 }}
+        run: |
+          source=$(node scripts/packages.mjs source "$EVENT" "$SCHEDULE" "$INPUT")
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          if [[ "$source" == release ]]; then
+            [[ -n "$RELEASE_AMD64" ]] || { echo "::error::no release packages, see the release job"; exit 1; }
+            { echo "amd64=$RELEASE_AMD64"; echo "arm64=$RELEASE_ARM64"; } >> "$GITHUB_OUTPUT"
+            exit
+          fi
+          [[ "$source" == main ]] && run= || run=$source
+          for arch in amd64 arm64; do
+            if [[ -n "$run" ]]; then
+              gh api "repos/Euro-Office/DocumentServer/actions/runs/$run/artifacts?per_page=100" --jq .artifacts
+            else
+              gh api "repos/Euro-Office/DocumentServer/actions/artifacts?name=packages-$arch&per_page=100" --jq .artifacts
+            fi > "$RUNNER_TEMP/artifacts.json"
+            id=$(node scripts/packages.mjs pick "$arch" "$RUNNER_TEMP/artifacts.json" "$run")
+            if [[ -n "$id" ]]; then
+              echo "packages-$arch of https://github.com/Euro-Office/DocumentServer/actions/runs/$id"
+            elif [[ -n "$run" ]]; then
+              echo "::error::no packages-$arch in DocumentServer run $run"
+            else
+              echo "::error::no packages from DocumentServer's nightly on $(date -u +%F) (packages-$arch, kept a day)"
+            fi
+            # without a run id the legs fail, see smoke.yml
+            echo "$arch=$(jq -c --arg arch "$arch" --arg id "$id" '[.[] | select(.arch == $arch) | . + {artifact: "*.\(.type)",
+              "artifact-name": "packages-\(.arch)", "artifact-repo": "Euro-Office/DocumentServer", "artifact-run-id": $id}]' distros.json)" >> "$GITHUB_OUTPUT"
+          done
 
   # The checks must fail on the bug they were written for: a converter
   # without libatomic (Euro-Office/DocumentServer#547). From the nightly:
@@ -182,18 +246,18 @@ jobs:
       image-tag: nightly
       smoke-ref: ${{ github.sha }}
 
-  # The release packages on every distro in distros.json, one job per arch,
+  # The packages on every distro in distros.json, one job per arch,
   # on GitHub-hosted runners (see smoke.yml), a few legs at once.
   packages-amd64:
     # scripts/matrix.mjs reads the leg names for the README badges
     name: packages-amd64 (${{ matrix.tier }} ${{ matrix.distro }})
-    needs: [nightly, release]
-    if: ${{ !cancelled() && needs.release.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    needs: [nightly, packages]
+    if: ${{ !cancelled() && needs.packages.result == 'success' }}
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
-        include: ${{ fromJSON(needs.release.outputs.amd64) }}
+        include: ${{ fromJSON(needs.packages.outputs.amd64) }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
@@ -201,6 +265,9 @@ jobs:
     with:
       target: package
       artifact: ${{ matrix.artifact }}
+      artifact-name: ${{ matrix.artifact-name }}
+      artifact-repo: ${{ matrix.artifact-repo }}
+      artifact-run-id: ${{ matrix.artifact-run-id }}
       distro: ${{ matrix.distro }}
       arch: ${{ matrix.arch }}
       e2e: true
@@ -208,13 +275,13 @@ jobs:
 
   packages-arm64:
     name: packages-arm64 (${{ matrix.tier }} ${{ matrix.distro }})
-    needs: [release]
-    if: ${{ !cancelled() && needs.release.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    needs: [packages]
+    if: ${{ !cancelled() && needs.packages.result == 'success' }}
     strategy:
       fail-fast: false
       max-parallel: 4
       matrix:
-        include: ${{ fromJSON(needs.release.outputs.arm64) }}
+        include: ${{ fromJSON(needs.packages.outputs.arm64) }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
@@ -222,6 +289,9 @@ jobs:
     with:
       target: package
       artifact: ${{ matrix.artifact }}
+      artifact-name: ${{ matrix.artifact-name }}
+      artifact-repo: ${{ matrix.artifact-repo }}
+      artifact-run-id: ${{ matrix.artifact-run-id }}
       distro: ${{ matrix.distro }}
       arch: ${{ matrix.arch }}
       e2e: true
@@ -230,8 +300,8 @@ jobs:
   # One shields.io endpoint per cell of the README status table, from this
   # run's legs, force-pushed as a single commit to the badges branch.
   badges:
-    needs: [nightly, helm-nightly, packages-amd64, packages-arm64]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    needs: [nightly, helm-nightly, packages, packages-amd64, packages-arm64]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.packages.outputs.source == 'main' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read

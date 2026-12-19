@@ -8,6 +8,7 @@
 #     with:
 #       target: package
 #       artifact-name: packages-amd64   # optional, an artifact of the calling run
+#       artifact-repo: org/repo         # optional, with artifact-run-id: an artifact of another repo's run
 #       artifact: '*.deb'               # image ref, path/glob in artifact-name, or URL
 #       distro: ubuntu:24.04            # package target only
 #       e2e: true                       # package target: DocumentServer's @smoke e2e specs too
@@ -33,6 +34,16 @@ on:
         type: string
       artifact-name:
         description: 'Artifact of the calling run that holds the package'
+        required: false
+        type: string
+        default: ''
+      artifact-repo:
+        description: 'Repository of the run that uploaded artifact-name, if not the calling one (public, or readable by the caller token)'
+        required: false
+        type: string
+        default: ''
+      artifact-run-id:
+        description: 'With artifact-repo: the run that uploaded artifact-name. Empty fails the run: nothing to test'
         required: false
         type: string
         default: ''
@@ -120,10 +131,14 @@ jobs:
           restore-keys: ms-playwright-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Download the package artifact
-        if: inputs.artifact-name != ''
+        if: inputs.artifact-name != '' && (inputs.artifact-repo == '' || inputs.artifact-run-id != '')
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ inputs.artifact-name }}
+          # no token: the calling run
+          repository: ${{ inputs.artifact-repo || github.repository }}
+          run-id: ${{ inputs.artifact-run-id || github.run_id }}
+          github-token: ${{ inputs.artifact-repo != '' && github.token || '' }}
           path: ${{ runner.temp }}/artifact
 
       - name: Smoke ${{ inputs.target }} ${{ inputs.artifact }} ${{ inputs.distro }}
@@ -132,6 +147,8 @@ jobs:
           TARGET: ${{ inputs.target }}
           ARTIFACT: ${{ inputs.artifact }}
           ARTIFACT_NAME: ${{ inputs.artifact-name }}
+          ARTIFACT_REPO: ${{ inputs.artifact-repo }}
+          ARTIFACT_RUN_ID: ${{ inputs.artifact-run-id }}
           DISTRO: ${{ inputs.distro }}
           NO_SERVER: ${{ inputs.no-server }}
           E2E: ${{ inputs.e2e }}
@@ -139,6 +156,10 @@ jobs:
           IMAGE_TAG: ${{ inputs.image-tag }}
         run: |
           echo "report=smoke-$(printf %s "$TARGET-$ARTIFACT-$DISTRO$IMAGE_TAG" | tr -c "A-Za-z0-9._-" -)" >> "$GITHUB_OUTPUT"
+          if [[ -n "$ARTIFACT_REPO" && -z "$ARTIFACT_RUN_ID" ]]; then
+            echo "::error::no run of $ARTIFACT_REPO with the artifact $ARTIFACT_NAME to test"
+            exit 1
+          fi
           if [[ -n "$ARTIFACT_NAME" ]]; then
             dir=$RUNNER_TEMP/artifact
             file=$(find "$dir" -path "$dir/$ARTIFACT" -print -quit)
