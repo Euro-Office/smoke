@@ -10,6 +10,7 @@ test('the daily run installs main, the weekly run the release', () => {
   const workflow = readFileSync(new URL('../.github/workflows/documentserver.yml', import.meta.url), 'utf8');
   const crons = [...workflow.matchAll(/- cron: '([^']+)'/g)].map((m) => m[1]);
   assert.ok(crons.includes(weekly), `documentserver.yml has no cron '${weekly}'`);
+  assert.equal(workflow.split(`github.event.schedule != '${weekly}'`).length - 1, 2, 'the nightly jobs skip the weekly run');
   for (const cron of crons) assert.equal(source('schedule', cron, ''), cron === weekly ? 'release' : 'main');
   assert.equal(source('workflow_dispatch', '', ''), 'main');
   assert.equal(source('workflow_dispatch', '', 'release'), 'release');

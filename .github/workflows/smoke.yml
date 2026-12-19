@@ -154,8 +154,9 @@ jobs:
           E2E: ${{ inputs.e2e }}
           E2E_REF: ${{ inputs.e2e-ref }}
           IMAGE_TAG: ${{ inputs.image-tag }}
+          ARCH: ${{ inputs.arch }}
         run: |
-          echo "report=smoke-$(printf %s "$TARGET-$ARTIFACT-$DISTRO$IMAGE_TAG" | tr -c "A-Za-z0-9._-" -)" >> "$GITHUB_OUTPUT"
+          echo "report=smoke-$(printf %s "$TARGET-$ARTIFACT-$DISTRO$IMAGE_TAG-$ARCH" | tr -c "A-Za-z0-9._-" -)" >> "$GITHUB_OUTPUT"
           if [[ -n "$ARTIFACT_REPO" && -z "$ARTIFACT_RUN_ID" ]]; then
             echo "::error::no run of $ARTIFACT_REPO with the artifact $ARTIFACT_NAME to test"
             exit 1
