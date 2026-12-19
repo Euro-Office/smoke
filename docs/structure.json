@@ -9,7 +9,7 @@
   "band": {
     "title": "Euro-Office/smoke",
     "command": "npx smoke <target> --artifact <ref>",
-    "sub": "one CLI, local and CI · reusable smoke.yml · Playwright Test · callers pin uses:@sha · JUnit + HTML"
+    "sub": "one CLI, local and CI · reusable smoke.yml · Playwright Test · callers pin uses:@sha · JUnit, HTML · README badges"
   },
   "targets": [
     {
@@ -53,7 +53,7 @@
     "extraTiers": [
       { "name": "investigating", "note": "ICU glibc baseline", "status": "plan", "items": ["Rocky / Alma / RHEL 9 (fix in core#630)"] }
     ],
-    "footer": "full matrix ≈ 22 legs × ~4 min: amd64 in sequence on the shared pool (~45 min), arm64 in parallel"
+    "footer": "full matrix ≈ 22 legs × ~4 min on GitHub-hosted runners, 4 at a time per arch · daily results as README badges"
   },
   "legend": {
     "items": [

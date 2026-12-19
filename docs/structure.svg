@@ -26,7 +26,7 @@
 <rect x="20" y="100" width="860" height="62" rx="12" class="band"/>
 <text x="40" y="127" class="bandh" text-anchor="start">Euro-Office/smoke</text>
 <text x="222" y="127" class="bandc" text-anchor="start">npx smoke &lt;target&gt; --artifact &lt;ref&gt;</text>
-<text x="40" y="150" class="bands" text-anchor="start">one CLI, local and CI · reusable smoke.yml · Playwright Test · callers pin uses:@sha · JUnit + HTML</text>
+<text x="40" y="150" class="bands" text-anchor="start">one CLI, local and CI · reusable smoke.yml · Playwright Test · callers pin uses:@sha · JUnit, HTML · README badges</text>
 <text x="20" y="194" class="col" text-anchor="start">TARGET · WHAT IT BRINGS UP</text>
 <text x="300" y="194" class="col" text-anchor="start">SHARED CHECKS</text>
 <text x="660" y="194" class="col" text-anchor="start">RUNS ON · TIME PER RUN</text>
@@ -165,7 +165,7 @@
 <text x="36" y="1044" class="tier tier-plan" text-anchor="start">investigating</text>
 <rect x="150" y="1030" width="266.04" height="20" rx="6" class="chip-plan"/>
 <text x="283.02" y="1044" class="chip" text-anchor="middle">Rocky / Alma / RHEL 9 (fix in core#630)</text>
-<text x="36" y="1082" class="m" text-anchor="start">full matrix ≈ 22 legs × ~4 min: amd64 in sequence on the shared pool (~45 min), arm64 in parallel</text>
+<text x="36" y="1082" class="m" text-anchor="start">full matrix ≈ 22 legs × ~4 min on GitHub-hosted runners, 4 at a time per arch · daily results as README badges</text>
 <circle cx="26" cy="1118" r="5" class="dot-done"/>
 <text x="38" y="1123" class="m" text-anchor="start">shipped or PR open</text>
 <circle cx="126" cy="1118" r="5" class="dot-prog"/>
