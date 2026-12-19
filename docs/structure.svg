@@ -4,17 +4,17 @@
 <text x="34" y="56" class="m" text-anchor="start">npx smoke …</text>
 <line x1="102" y1="68" x2="102" y2="96" class="arr" marker-end="url(#ah)"/>
 <rect x="194" y="10" width="164" height="58" rx="10" class="card"/>
-<circle cx="210" cy="30" r="5" class="dot-done"/>
+<circle cx="210" cy="30" r="5" class="dot-prog"/>
 <text x="222" y="35" class="h3" text-anchor="start">DocumentServer CI</text>
-<text x="208" y="56" class="m" text-anchor="start">#704 · PR + nightly</text>
+<text x="208" y="56" class="m" text-anchor="start">PR image + nightly</text>
 <line x1="276" y1="68" x2="276" y2="96" class="arr" marker-end="url(#ah)"/>
 <rect x="368" y="10" width="164" height="58" rx="10" class="card"/>
-<circle cx="384" cy="30" r="5" class="dot-done"/>
+<circle cx="384" cy="30" r="5" class="dot-prog"/>
 <text x="396" y="35" class="h3" text-anchor="start">Nextcloud app CI</text>
-<text x="382" y="56" class="m" text-anchor="start">#337 · PR + daily</text>
+<text x="382" y="56" class="m" text-anchor="start">PR + daily</text>
 <line x1="450" y1="68" x2="450" y2="96" class="arr" marker-end="url(#ah)"/>
 <rect x="542" y="10" width="164" height="58" rx="10" class="card"/>
-<circle cx="558" cy="30" r="5" class="dot-prog"/>
+<circle cx="558" cy="30" r="5" class="dot-plan"/>
 <text x="570" y="35" class="h3" text-anchor="start">DesktopEditors CI</text>
 <text x="556" y="56" class="m" text-anchor="start">desktopeditors.yml</text>
 <line x1="624" y1="68" x2="624" y2="96" class="arr" marker-end="url(#ah)"/>
@@ -32,8 +32,8 @@
 <text x="660" y="194" class="col" text-anchor="start">RUNS ON · TIME PER RUN</text>
 <rect x="20" y="204" width="250" height="134" rx="10" class="card edge-done"/>
 <text x="36" y="230" class="h2" text-anchor="start">image</text>
-<rect x="203.43" y="214" width="54.57" height="20" rx="10" class="pill-done"/>
-<text x="230.715" y="228" class="pt pt-done" text-anchor="middle">v0.1.0</text>
+<rect x="185.14499999999998" y="214" width="72.855" height="20" rx="10" class="pill-done"/>
+<text x="221.5725" y="228" class="pt pt-done" text-anchor="middle">available</text>
 <text x="36" y="254" class="b" text-anchor="start">docker run --memory 4g</text>
 <text x="36" y="273" class="b" text-anchor="start">standalone documentserver</text>
 <text x="36" y="292" class="b" text-anchor="start">cluster-docs: no-server checks</text>
@@ -54,8 +54,8 @@
 <text x="676" y="282" class="b" text-anchor="start">~2 min · cluster ~1 min</text>
 <rect x="20" y="352" width="250" height="156" rx="10" class="card edge-done"/>
 <text x="36" y="378" class="h2" text-anchor="start">package</text>
-<rect x="197.335" y="362" width="60.665" height="20" rx="10" class="pill-done"/>
-<text x="227.6675" y="376" class="pt pt-done" text-anchor="middle">smoke#2</text>
+<rect x="185.14499999999998" y="362" width="72.855" height="20" rx="10" class="pill-done"/>
+<text x="221.5725" y="376" class="pt pt-done" text-anchor="middle">available</text>
 <text x="36" y="402" class="b" text-anchor="start">distro container, systemd PID 1</text>
 <text x="36" y="421" class="b" text-anchor="start">.deb / .rpm, documented steps</text>
 <text x="36" y="440" class="b" text-anchor="start">amd64 + arm64, matrix below</text>
@@ -75,11 +75,11 @@
 <rect x="660" y="352" width="220" height="156" rx="10" class="card soft"/>
 <text x="676" y="382" class="b" text-anchor="start">nightly packages from main</text>
 <text x="676" y="406" class="b" text-anchor="start">latest release on PRs</text>
-<text x="676" y="430" class="b" text-anchor="start">~4 min per distro + arch</text>
-<rect x="20" y="522" width="250" height="118" rx="10" class="card edge-done"/>
+<text x="676" y="430" class="b" text-anchor="start">~4-5 min per distro + arch</text>
+<rect x="20" y="522" width="250" height="118" rx="10" class="card edge-prog"/>
 <text x="36" y="548" class="h2" text-anchor="start">nextcloud</text>
-<rect x="215.62" y="532" width="42.38" height="20" rx="10" class="pill-done"/>
-<text x="236.81" y="546" class="pt pt-done" text-anchor="middle">#337</text>
+<rect x="154.67000000000002" y="532" width="103.33" height="20" rx="10" class="pill-prog"/>
+<text x="206.335" y="546" class="pt pt-prog" text-anchor="middle">connector repo</text>
 <text x="36" y="572" class="b" text-anchor="start">Nextcloud stable34 + app</text>
 <text x="36" y="591" class="b" text-anchor="start">+ DocumentServer image (JWT)</text>
 <text x="36" y="610" class="b" text-anchor="start">connector's @smoke specs</text>
@@ -88,7 +88,7 @@
 <path d="M314 544 l4 4 l8 -9" class="tick"/>
 <text x="334" y="549" class="b" text-anchor="start">edit → marker lands in saved docx</text>
 <path d="M314 566 l4 4 l8 -9" class="tick"/>
-<text x="334" y="571" class="b" text-anchor="start">stale session → conflict copy (#145)</text>
+<text x="334" y="571" class="b" text-anchor="start">stale session → conflict copy</text>
 <path d="M314 588 l4 4 l8 -9" class="tick"/>
 <text x="334" y="593" class="b" text-anchor="start">planned: Save Copy As, pptx</text>
 <line x1="630" y1="581" x2="656" y2="581" class="arr" marker-end="url(#ah)"/>
@@ -98,11 +98,11 @@
 <text x="676" y="600" class="b" text-anchor="start">~5 min per leg</text>
 <rect x="20" y="654" width="250" height="134" rx="10" class="card edge-done"/>
 <text x="36" y="680" class="h2" text-anchor="start">desktop</text>
-<rect x="197.335" y="664" width="60.665" height="20" rx="10" class="pill-done"/>
-<text x="227.6675" y="678" class="pt pt-done" text-anchor="middle">smoke#6</text>
+<rect x="185.14499999999998" y="664" width="72.855" height="20" rx="10" class="pill-done"/>
+<text x="221.5725" y="678" class="pt pt-done" text-anchor="middle">available</text>
 <text x="36" y="704" class="b" text-anchor="start">install the release build</text>
 <text x="36" y="723" class="b" text-anchor="start">raw CDP on port 9333</text>
-<text x="36" y="742" class="b" text-anchor="start">builds on DesktopEditors#226</text>
+<text x="36" y="742" class="b" text-anchor="start">throwaway keychain on macOS</text>
 <line x1="270" y1="721" x2="296" y2="721" class="arr" marker-end="url(#ah)"/>
 <rect x="300" y="654" width="330" height="134" rx="10" class="card"/>
 <path d="M314 676 l4 4 l8 -9" class="tick"/>
@@ -117,14 +117,14 @@
 <rect x="660" y="654" width="220" height="134" rx="10" class="card soft"/>
 <text x="676" y="684" class="b" text-anchor="start">Windows x64 + arm64</text>
 <text x="676" y="708" class="b" text-anchor="start">macOS arm64</text>
-<text x="676" y="732" class="b" text-anchor="start">Linux deb · rpm · tar.xz</text>
+<text x="676" y="732" class="b" text-anchor="start">Linux deb · rpm planned</text>
 <rect x="20" y="802" width="250" height="112" rx="10" class="card edge-plan"/>
 <text x="36" y="828" class="h2" text-anchor="start">helm</text>
 <rect x="197.335" y="812" width="60.665" height="20" rx="10" class="pill-plan"/>
 <text x="227.6675" y="826" class="pt pt-plan" text-anchor="middle">planned</text>
 <text x="36" y="852" class="b" text-anchor="start">kind cluster in Docker</text>
 <text x="36" y="871" class="b" text-anchor="start">Kubernetes-Docs Helm chart</text>
-<text x="36" y="890" class="b" text-anchor="start">next after v0.2.0</text>
+<text x="36" y="890" class="b" text-anchor="start">+ PostgreSQL, RabbitMQ, Redis</text>
 <line x1="270" y1="858" x2="296" y2="858" class="arr" marker-end="url(#ah)"/>
 <rect x="300" y="802" width="330" height="112" rx="10" class="card"/>
 <path d="M314 824 l4 4 l8 -9" class="tick"/>
@@ -163,14 +163,14 @@
 <rect x="527.48" y="1004" width="62.52" height="20" rx="6" class="chip-prog"/>
 <text x="558.74" y="1018" class="chip" text-anchor="middle">SLES 16</text>
 <text x="36" y="1044" class="tier tier-plan" text-anchor="start">investigating</text>
-<rect x="150" y="1030" width="266.04" height="20" rx="6" class="chip-plan"/>
-<text x="283.02" y="1044" class="chip" text-anchor="middle">Rocky / Alma / RHEL 9 (fix in core#630)</text>
-<text x="36" y="1082" class="m" text-anchor="start">full matrix ≈ 22 legs × ~4 min on GitHub-hosted runners, 4 at a time per arch · daily results as README badges</text>
+<rect x="150" y="1030" width="278.76" height="20" rx="6" class="chip-plan"/>
+<text x="289.38" y="1044" class="chip" text-anchor="middle">Rocky / Alma / RHEL 9 (glibc fix pending)</text>
+<text x="36" y="1082" class="m" text-anchor="start">full nightly ≈ 27 min: 22 package legs × 4-5 min, 4 at a time per arch · results as README badges</text>
 <circle cx="26" cy="1118" r="5" class="dot-done"/>
-<text x="38" y="1123" class="m" text-anchor="start">shipped or PR open</text>
+<text x="38" y="1123" class="m" text-anchor="start">on main</text>
 <circle cx="126" cy="1118" r="5" class="dot-prog"/>
 <text x="138" y="1123" class="m" text-anchor="start">in progress</text>
 <circle cx="226" cy="1118" r="5" class="dot-plan"/>
 <text x="238" y="1123" class="m" text-anchor="start">planned</text>
-<text x="880" y="1123" class="m" text-anchor="end">supported gates after a 2-week trial · Fedora: expected-fail until #53</text>
+<text x="880" y="1123" class="m" text-anchor="end">supported gates after a 2-week trial · known issues show as yellow badges</text>
 </svg>
