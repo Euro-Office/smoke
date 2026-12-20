@@ -102,8 +102,10 @@ test('names a desktop leg and its version, which the desktop entries match', () 
   assert.deepEqual(desktopLeg('Euro-Office.app', 'darwin', 'arm64'), { leg: 'macos:arm64', version: '' });
   const xlsx = 'opens, edits and saves a xlsx';
   const elf = 'every ELF file finds its libraries';
-  assert.equal(checkIssue(xlsx, 'windows:arm64', '9.3.10-0')?.id, 'desktop-windows-xlsx-close');
-  assert.equal(checkIssue(xlsx, 'macos:arm64', '9.3.10-0'), undefined);
+  // a bare OS covers both arches
+  const os = [{ ...entry, check: xlsx, distros: ['windows'] }];
+  assert.equal(checkIssue(xlsx, 'windows:arm64', '9.3.10-0', os)?.id, 'x');
+  assert.equal(checkIssue(xlsx, 'macos:arm64', '9.3.10-0', os), undefined);
   assert.equal(checkIssue(elf, 'linux:arm64', '9.3.10-0')?.id, 'desktop-deb-gstreamer');
   assert.equal(checkIssue(elf, 'linux:amd64', '9.3.10-0'), undefined);
 });

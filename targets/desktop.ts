@@ -141,6 +141,29 @@ function installInno(exe: string, tmp: string) {
   if (r.status !== 0) throw new Error(`${basename(exe)} exited ${r.status}, see reports/install.log`);
   process.env.SMOKE_APP = dir;
   process.env.SMOKE_APP_EXE = join(dir, 'DesktopEditors.exe');
+  skipUpdateQuestion(join(dir, 'editors.exe'));
+}
+
+/**
+ * WinSparkle asks on the second launch whether to check for updates, in a
+ * window of its own that takes taskkill's WM_CLOSE, so the app stays open.
+ * Answers "Don't check" in its HKCU key, named after the VERSIONINFO of the
+ * exe (macOS: SUEnableAutomaticChecks in lib/desktop.ts).
+ */
+function skipUpdateQuestion(exe: string) {
+  const r = spawnSync(
+    'powershell',
+    [
+      '-NoProfile',
+      '-Command',
+      `$v = (Get-Item -LiteralPath '${exe}').VersionInfo; ` +
+        `$k = 'HKCU:\\Software\\' + $(if ($v.CompanyName) { $v.CompanyName + '\\' }) + $v.ProductName + '\\WinSparkle'; ` +
+        `New-Item -Path $k -Force | Out-Null; New-ItemProperty -Path $k -Name CheckForUpdates -Value '0' -PropertyType String -Force | Out-Null; $k`,
+    ],
+    { encoding: 'utf8' },
+  );
+  if (r.status !== 0) throw new Error(`writing the WinSparkle settings failed: ${r.stderr}`);
+  console.log(`WinSparkle: CheckForUpdates=0 in ${r.stdout.trim()}`);
 }
 
 /** apt installs the .deb with its dependencies, the launcher in /usr/bin sets up the library path. */
