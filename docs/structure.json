@@ -34,7 +34,7 @@
       "name": "desktop", "label": "available", "status": "done",
       "brings": ["main build, else the release", "raw CDP on port 9333", "throwaway keychain on macOS"],
       "checks": ["signature: codesign / signtool", "libraries: otool · ldd · objdump", "CDP: open, type, save, reopen", "OS: file types, URL scheme, open-with"],
-      "runs": ["daily: main + release", "Windows x64 + arm64, macOS", "Linux deb · rpm planned"]
+      "runs": ["daily: main + release", "Windows x64 + arm64, macOS", "Linux deb + Fedora rpm"]
     },
     {
       "name": "helm", "label": "available", "status": "done",

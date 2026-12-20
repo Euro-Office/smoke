@@ -67,6 +67,38 @@
       "distros": ["linux:arm64"],
       "check": "every ELF file finds its libraries",
       "fixedIn": "9.4.0"
+    },
+    {
+      "id": "desktop-rpm-deps",
+      "issue": "https://github.com/Euro-Office/smoke/issues/13",
+      "title": "the rpm doesn't require nss, libSM and the GStreamer plugins-bad libraries, and its ffmpeg links libbz2.so.1.0, which Fedora calls libbz2.so.1",
+      "distros": ["linux-rpm"],
+      "check": "every ELF file finds its libraries",
+      "fixedIn": null
+    },
+    {
+      "id": "desktop-rpm-nss-docx",
+      "issue": "https://github.com/Euro-Office/smoke/issues/13",
+      "title": "the app doesn't start on a minimal Fedora: the rpm doesn't require nss (libnss3.so)",
+      "distros": ["linux-rpm"],
+      "check": "opens, edits and saves a docx",
+      "fixedIn": null
+    },
+    {
+      "id": "desktop-rpm-nss-xlsx",
+      "issue": "https://github.com/Euro-Office/smoke/issues/13",
+      "title": "the app doesn't start on a minimal Fedora: the rpm doesn't require nss (libnss3.so)",
+      "distros": ["linux-rpm"],
+      "check": "opens, edits and saves a xlsx",
+      "fixedIn": null
+    },
+    {
+      "id": "desktop-rpm-provenance",
+      "issue": "https://github.com/Euro-Office/smoke/issues/13",
+      "title": "the rpm installs files only root can read: provenance.json (0600, the deb has 0644), on main also Image__* files in sdkjs/slide/themes/theme22",
+      "distros": ["linux-rpm"],
+      "check": "every file of the app is readable",
+      "fixedIn": null
     }
   ]
 }

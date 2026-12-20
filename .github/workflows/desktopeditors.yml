@@ -22,7 +22,8 @@
 # with a warning. macOS also checks that the library check fails on an app
 # with a dylib removed, like the libatomic regression in documentserver.yml.
 #
-# To fill: .rpm (Fedora) and .tar.xz legs, they need a distro container.
+# The .rpm legs run in a Fedora container (smoke desktop --distro). To fill:
+# .tar.xz legs.
 
 name: DesktopEditors
 
@@ -38,6 +39,7 @@ on:
       - playwright.config.ts
       - playwright.desktop.config.ts
       - targets/desktop.ts
+      - targets/desktop-container.sh
       - known-issues.json
       - lib/known-check.ts
       - lib/known-issues.ts
@@ -106,6 +108,9 @@ jobs:
           - { os: windows-11-arm, platform: windows, arch: arm64, asset: '*-windows-arm64.exe', build: windows-packages-euro-office-arm64 }
           - { os: ubuntu-24.04, platform: linux, arch: amd64, asset: '*_amd64.deb', build: linux-packages-euro-office-amd64 }
           - { os: ubuntu-24.04-arm, platform: linux, arch: arm64, asset: '*_arm64.deb', build: linux-packages-euro-office-arm64 }
+          # distro: the container the checks run in
+          - { os: ubuntu-26.04, platform: linux-rpm, arch: amd64, asset: '*.x86_64.rpm', build: linux-packages-euro-office-amd64, distro: 'fedora:44' }
+          - { os: ubuntu-24.04-arm, platform: linux-rpm, arch: arm64, asset: '*.aarch64.rpm', build: linux-packages-euro-office-arm64, distro: 'fedora:44' }
     defaults:
       run:
         shell: bash
@@ -184,7 +189,7 @@ jobs:
           echo "file=$file" >> "$GITHUB_OUTPUT"
 
       - name: Install Xvfb and the desktop file tools
-        if: steps.asset.outputs.file && runner.os == 'Linux'
+        if: steps.asset.outputs.file && runner.os == 'Linux' && !matrix.distro
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends xvfb xauth desktop-file-utils xdg-utils
 
       - name: Smoke
@@ -192,10 +197,13 @@ jobs:
         env:
           FILE: ${{ steps.asset.outputs.file }}
           SIGNED: ${{ inputs.signed || startsWith(inputs.repo, 'nextcloud-releases/') }}
+          DISTRO: ${{ matrix.distro }}
         run: |
           args=(--artifact "$FILE")
           [[ "$SIGNED" != true ]] || args+=(--signed)
-          if [[ $RUNNER_OS == Linux ]]; then
+          if [[ -n $DISTRO ]]; then
+            npx smoke desktop --distro "$DISTRO" "${args[@]}"
+          elif [[ $RUNNER_OS == Linux ]]; then
             xvfb-run -a -s '-screen 0 1600x1000x24' npx smoke desktop "${args[@]}"
           else
             npx smoke desktop "${args[@]}"

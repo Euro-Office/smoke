@@ -47,12 +47,13 @@ export function reached(version: string, fixedIn: string | null): boolean {
 export const isRelease = (version: string) => /^\d+\.\d+\.\d+-\d+$/.test(version);
 
 /**
- * A desktop leg as known-issues.json names it (windows, macos or linux, then
- * amd64 or arm64), and the version in the package's file name.
+ * A desktop leg as known-issues.json names it (windows, macos, linux or
+ * linux-rpm, then amd64 or arm64), and the version in the package's file name.
  */
 export function desktopLeg(file: string, platform: string, arch: string) {
-  const os = ({ win32: 'windows', darwin: 'macos' } as Record<string, string>)[platform] ?? platform;
-  const version = /(\d+\.\d+\.\d+-[^-_]+)[-_](?:macos|windows|amd64|arm64)/.exec(file)?.[1] ?? '';
+  const os =
+    ({ win32: 'windows', darwin: 'macos' } as Record<string, string>)[platform] ?? (file.endsWith('.rpm') ? `${platform}-rpm` : platform);
+  const version = /(\d+\.\d+\.\d+-[^-_]+?)(?:[-_](?:macos|windows|amd64|arm64)|\.(?:x86_64|aarch64)\.rpm$)/.exec(file)?.[1] ?? '';
   return { leg: `${os}:${arch === 'x64' ? 'amd64' : arch}`, version };
 }
 
