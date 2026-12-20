@@ -61,14 +61,6 @@
       "fixedIn": null
     },
     {
-      "id": "desktop-windows-xlsx-close",
-      "issue": "https://github.com/Euro-Office/smoke/issues/13",
-      "title": "closing the window after saving an xlsx does nothing (docx closes)",
-      "distros": ["windows"],
-      "check": "opens, edits and saves a xlsx",
-      "fixedIn": null
-    },
-    {
       "id": "desktop-deb-gstreamer",
       "issue": "https://github.com/Euro-Office/DesktopEditors/issues/515",
       "title": "the arm64 deb doesn't depend on the GStreamer libraries its media plugin links",
