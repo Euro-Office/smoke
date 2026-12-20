@@ -3,13 +3,13 @@
 
 # Runs the checks against the published DocumentServer artifacts. Pull
 # requests run the latest release (the images on both arches, the Ubuntu deb
-# and the Helm chart) and an image the checks must fail on; the daily and
-# manual runs add the nightly images, the chart with them and the packages
-# DocumentServer's nightly built from main on every distro and arch in
-# distros.json (the release ones while the nightly keeps none, see #17).
-# The weekly run installs the release packages there instead,
-# for distro-side drift (base images, dependencies); its results stay out of
-# the README badges.
+# and the Helm chart) and an image the checks must fail on. The daily and
+# manual runs fill both columns of the README: main (the nightly images, the
+# chart with them and the packages DocumentServer's nightly built from main,
+# the release ones while the nightly keeps none, see #17) and the stable line
+# (the release images and chart from above, and the packages of DocumentServer's
+# daily stable build, else the release ones), on every distro and arch in
+# distros.json.
 
 name: DocumentServer
 
@@ -21,15 +21,13 @@ on:
     # the nightly images and the packages of the latest DocumentServer nightly,
     # which starts at a varying time, so mostly the one of the day before
     - cron: '0 10 * * *'
-    # the release packages, see scripts/packages.mjs
-    - cron: '0 12 * * 1'
   workflow_dispatch:
     inputs:
       packages:
-        description: 'Packages for the distro legs: main (the nightly), release, or the id of a DocumentServer run with packages-<arch> artifacts'
+        description: 'Packages for the distro legs: daily (main and stable, as the daily run), main (the nightly), stable (the stable build), release, or the id of a DocumentServer run with packages-<arch> artifacts'
         required: false
         type: string
-        default: main
+        default: daily
 
 permissions: {}
 
@@ -70,10 +68,11 @@ jobs:
             echo "arm64=$(matrix arm64)"
           } >> "$GITHUB_OUTPUT"
 
-  # The packages of the distro legs, see scripts/packages.mjs. Without
-  # packages from main the legs install the release, with a warning and
-  # "(release)" on the badges, until the nightly keeps them (#17). A given
-  # DocumentServer run without packages fails the legs instead.
+  # The packages of the distro legs per column, see scripts/packages.mjs.
+  # Without packages from main or a stable build the legs install the
+  # release, labelled on the badges, main with a warning until the nightly
+  # keeps them (#17). A given DocumentServer run without packages fails the
+  # legs instead.
   packages:
     needs: [release]
     if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
@@ -81,7 +80,9 @@ jobs:
     permissions:
       contents: read
     outputs:
-      source: ${{ steps.matrix.outputs.source }}
+      # what each column installed, for the badges: main or release, stable or release
+      main: ${{ steps.matrix.outputs.main }}
+      stable: ${{ steps.matrix.outputs.stable }}
       amd64: ${{ steps.matrix.outputs.amd64 }}
       arm64: ${{ steps.matrix.outputs.arm64 }}
     steps:
@@ -93,49 +94,75 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
           INPUT: ${{ inputs.packages }}
           RELEASE_TAG: ${{ needs.release.outputs.tag }}
           RELEASE_AMD64: ${{ needs.release.outputs.amd64 }}
           RELEASE_ARM64: ${{ needs.release.outputs.arm64 }}
         run: |
-          source=$(node scripts/packages.mjs source "$EVENT" "$SCHEDULE" "$INPUT")
-          declare -A picked=()
-          if [[ "$source" != release ]]; then
-            [[ "$source" == main ]] && run= || run=$source
+          ds=repos/Euro-Office/DocumentServer
+          declare -A picked=() release=([amd64]=$RELEASE_AMD64 [arm64]=$RELEASE_ARM64) legs=([amd64]='[]' [arm64]='[]')
+          # legs <channel> <source>: the channel's legs on every distro, the job names carry the channel
+          legs() {
+            local channel=$1 source=$2 arch id sha more
+            [[ "$channel" != main && "$channel" != stable ]] || echo "$channel=$source" >> "$GITHUB_OUTPUT"
             for arch in amd64 arm64; do
-              if [[ -n "$run" ]]; then
-                gh api "repos/Euro-Office/DocumentServer/actions/runs/$run/artifacts?per_page=100" --jq .artifacts
+              if [[ "$source" == release ]]; then
+                [[ -n "${release[$arch]}" ]] || { echo "::error::no release packages, see the release job"; exit 1; }
+                more=$(jq -c --arg channel "$channel" 'map(. + {channel: $channel, "artifact-name": "", "artifact-repo": "", "artifact-run-id": "", "e2e-ref": ""})' <<<"${release[$arch]}")
               else
-                gh api "repos/Euro-Office/DocumentServer/actions/artifacts?name=packages-$arch&per_page=100" --jq .artifacts
-              fi > "$RUNNER_TEMP/artifacts.json"
-              # the packages name no source commit: the e2e specs come from the run's head
-              picked[$arch]=$(node scripts/packages.mjs pick "$arch" "$RUNNER_TEMP/artifacts.json" "$run")
+                read -r id sha <<<"${picked[$channel-$arch]}"
+                if [[ -n "$id" ]]; then
+                  echo "$channel: packages-$arch of https://github.com/Euro-Office/DocumentServer/actions/runs/$id"
+                else
+                  echo "::error::no packages-$arch in DocumentServer run $source"
+                fi
+                # without a run id the legs fail, see smoke.yml; the packages name no source commit: the e2e specs come from the run's head
+                more=$(jq -c --arg channel "$channel" --arg arch "$arch" --arg id "$id" --arg sha "$sha" '[.[] | select(.arch == $arch) | . + {channel: $channel,
+                  artifact: "*.\(.type)", "artifact-name": "packages-\(.arch)", "artifact-repo": "Euro-Office/DocumentServer", "artifact-run-id": $id, "e2e-ref": $sha}]' distros.json)
+              fi
+              legs[$arch]=$(jq -c --argjson more "$more" '. + $more' <<<"${legs[$arch]}")
             done
-            to=$(node scripts/packages.mjs fallback "$source" "${picked[amd64]}" "${picked[arm64]}")
-            if [[ "$to" != "$source" ]]; then
-              echo "::warning::no packages from DocumentServer's nightly on $(date -u +%F) (packages-<arch>, kept two days), testing release $RELEASE_TAG until Euro-Office/smoke#17"
-              source=$to
-            fi
-          fi
-          echo "source=$source" >> "$GITHUB_OUTPUT"
-          if [[ "$source" == release ]]; then
-            [[ -n "$RELEASE_AMD64" ]] || { echo "::error::no release packages, see the release job"; exit 1; }
-            none='map(. + {"artifact-name": "", "artifact-repo": "", "artifact-run-id": "", "e2e-ref": ""})'
-            { echo "amd64=$(jq -c "$none" <<<"$RELEASE_AMD64")"; echo "arm64=$(jq -c "$none" <<<"$RELEASE_ARM64")"; } >> "$GITHUB_OUTPUT"
-            exit
-          fi
-          for arch in amd64 arm64; do
-            read -r id sha <<<"${picked[$arch]}"
-            if [[ -n "$id" ]]; then
-              echo "packages-$arch of https://github.com/Euro-Office/DocumentServer/actions/runs/$id"
-            else
-              echo "::error::no packages-$arch in DocumentServer run $run"
-            fi
-            # without a run id the legs fail, see smoke.yml
-            echo "$arch=$(jq -c --arg arch "$arch" --arg id "$id" --arg sha "$sha" '[.[] | select(.arch == $arch) | . + {artifact: "*.\(.type)",
-              "artifact-name": "packages-\(.arch)", "artifact-repo": "Euro-Office/DocumentServer", "artifact-run-id": $id, "e2e-ref": $sha}]' distros.json)" >> "$GITHUB_OUTPUT"
+          }
+          # main first: with max-parallel its legs run before the stable ones
+          for channel in $(node scripts/packages.mjs channels "$EVENT" "$INPUT"); do
+            case $channel in
+              release) legs release release ;;
+              stable)
+                branch=stable-$(node scripts/packages.mjs line "$RELEASE_TAG")
+                read -r sha date < <(gh api "$ds/commits/$RELEASE_TAG" --jq '"\(.sha) \(.commit.committer.date)"')
+                gh api "$ds/actions/workflows/ci.yml/runs?branch=$branch&event=workflow_dispatch&status=success&per_page=10" \
+                  --jq .workflow_runs > "$RUNNER_TEMP/runs.json"
+                for id in $(jq -r '.[].id' "$RUNNER_TEMP/runs.json"); do
+                  gh api "$ds/actions/runs/$id/artifacts?per_page=100" --jq .artifacts
+                done | jq -s 'add // []' > "$RUNNER_TEMP/artifacts.json"
+                run=$(node scripts/packages.mjs stable "$RUNNER_TEMP/runs.json" "$RUNNER_TEMP/artifacts.json" "$branch" "$sha" "$date")
+                if [[ -n "$run" ]]; then
+                  picked[stable-amd64]=$run picked[stable-arm64]=$run
+                  legs stable stable
+                else
+                  echo "no stable build of $branch newer than $RELEASE_TAG, testing the release"
+                  legs stable release
+                fi
+                ;;
+              *)
+                [[ "$channel" == main ]] && run= || run=$channel
+                for arch in amd64 arm64; do
+                  if [[ -n "$run" ]]; then
+                    gh api "$ds/actions/runs/$run/artifacts?per_page=100" --jq .artifacts
+                  else
+                    gh api "$ds/actions/artifacts?name=packages-$arch&per_page=100" --jq .artifacts
+                  fi > "$RUNNER_TEMP/artifacts.json"
+                  picked[$channel-$arch]=$(node scripts/packages.mjs pick "$arch" "$RUNNER_TEMP/artifacts.json" "$run")
+                done
+                to=$(node scripts/packages.mjs fallback "$channel" "${picked[$channel-amd64]}" "${picked[$channel-arm64]}")
+                if [[ "$to" != "$channel" ]]; then
+                  echo "::warning::no packages from DocumentServer's nightly on $(date -u +%F) (packages-<arch>, kept two days), testing release $RELEASE_TAG until Euro-Office/smoke#17"
+                fi
+                legs "$channel" "$to"
+                ;;
+            esac
           done
+          { echo "amd64=${legs[amd64]}"; echo "arm64=${legs[arm64]}"; } >> "$GITHUB_OUTPUT"
 
   # The checks must fail on the bug they were written for: a converter
   # without libatomic (Euro-Office/DocumentServer#547). From the nightly:
@@ -229,7 +256,7 @@ jobs:
     # scripts/matrix.mjs reads the leg names and this matrix for the README badges
     name: nightly (${{ matrix.image }} ${{ matrix.arch }})
     needs: [package]
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.event.schedule != '0 12 * * 1' }}
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -249,10 +276,9 @@ jobs:
       arch: ${{ matrix.arch }}
       smoke-ref: ${{ github.sha }}
 
-  # scripts/matrix.mjs reads the leg name for the README badge. Neither
-  # nightly job runs in the weekly release run.
+  # scripts/matrix.mjs reads the leg name for the README badge
   helm-nightly:
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.event.schedule != '0 12 * * 1' }}
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     uses: $/.github/workflows/smoke.yml
     permissions:
       contents: read
@@ -263,11 +289,12 @@ jobs:
       image-tag: nightly
       smoke-ref: ${{ github.sha }}
 
-  # The packages on every distro in distros.json, one job per arch,
-  # on GitHub-hosted runners (see smoke.yml), a few legs at once.
+  # The packages on every distro in distros.json, one job per arch with the
+  # legs of both columns, on GitHub-hosted runners (see smoke.yml), a few legs
+  # at once: 22 per arch, about 35 minutes.
   packages-amd64:
     # scripts/matrix.mjs reads the leg names for the README badges
-    name: packages-amd64 (${{ matrix.tier }} ${{ matrix.distro }})
+    name: packages-amd64 (${{ matrix.channel }} ${{ matrix.tier }} ${{ matrix.distro }})
     needs: [nightly, packages]
     if: ${{ !cancelled() && needs.packages.result == 'success' }}
     strategy:
@@ -292,7 +319,7 @@ jobs:
       smoke-ref: ${{ github.sha }}
 
   packages-arm64:
-    name: packages-arm64 (${{ matrix.tier }} ${{ matrix.distro }})
+    name: packages-arm64 (${{ matrix.channel }} ${{ matrix.tier }} ${{ matrix.distro }})
     needs: [packages]
     if: ${{ !cancelled() && needs.packages.result == 'success' }}
     strategy:
@@ -316,14 +343,14 @@ jobs:
       e2e: true
       smoke-ref: ${{ github.sha }}
 
-  # One shields.io endpoint per cell of the README status table, from this
-  # run's legs, on the badges branch (scripts/push-badges.sh). Not
-  # from the weekly run or the packages of a given DocumentServer run.
+  # One shields.io endpoint per cell of the README status tables, from this
+  # run's legs, on the badges branch (scripts/push-badges.sh). Only from main
+  # and from runs of both columns, as the daily one.
   badges:
-    needs: [nightly, helm-nightly, packages, packages-amd64, packages-arm64]
+    needs: [release, image, cluster-docs, helm, nightly, helm-nightly, packages, packages-amd64, packages-arm64]
     if: >-
-      ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event.schedule != '0 12 * * 1'
-      && (needs.packages.outputs.source == 'main' || needs.packages.outputs.source == 'release') }}
+      ${{ !cancelled() && github.ref == 'refs/heads/main'
+      && needs.packages.outputs.main != '' && needs.packages.outputs.stable != '' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -340,7 +367,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
-          SOURCE: ${{ needs.packages.outputs.source }}
+          MAIN: ${{ needs.packages.outputs.main }}
+          STABLE: ${{ needs.packages.outputs.stable }}
+          TAG: ${{ needs.release.outputs.tag }}
         run: |
           # known: the leg passed with expected failures, see "Report known issues" in smoke.yml
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --paginate \
@@ -350,7 +379,7 @@ jobs:
                 --jq 'any(.[]; .title == "known issue")')
               jq -c --argjson known "$known" '. + {known: $known}' <<<"$job"
             done > "$RUNNER_TEMP/jobs.jsonl"
-          node scripts/matrix.mjs badges "$RUNNER_TEMP/jobs.jsonl" "$RUNNER_TEMP/badges" "$SOURCE"
+          node scripts/matrix.mjs badges "$RUNNER_TEMP/jobs.jsonl" "$RUNNER_TEMP/badges" "$MAIN" "$STABLE" "$TAG"
       - name: Push them to the badges branch
         env:
           GH_TOKEN: ${{ github.token }}
