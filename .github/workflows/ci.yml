@@ -37,6 +37,14 @@ jobs:
       - run: node --test scripts/*.test.mjs
       - name: The README status table matches distros.json
         run: node scripts/matrix.mjs check
+      - name: The smoke-ref defaults name the latest release, or the one being prepared
+        run: |
+          defaults=$(grep -h -A6 '^      smoke-ref:' .github/workflows/smoke.yml .github/workflows/desktopeditors.yml | sed -n 's/^ *default: //p' | sort -u)
+          latest=$(git ls-remote --tags --refs https://github.com/Euro-Office/smoke.git 'v*' | sed 's#.*refs/tags/##' | sort -V | tail -n1)
+          echo "defaults: $defaults, latest tag: $latest"
+          [[ $defaults != *$'\n'* ]] || { echo "::error::smoke.yml and desktopeditors.yml default to different smoke-refs"; exit 1; }
+          [[ $(printf '%s\n' "$latest" "$defaults" | sort -V | tail -n1) == "$defaults" ]] ||
+            { echo "::error::the smoke-ref default $defaults is older than the latest tag $latest, see README Releasing"; exit 1; }
       - name: Check distros.json
         run: >-
           jq -e 'all(.[]; (.distro | type == "string") and (.type | IN("deb", "rpm"))

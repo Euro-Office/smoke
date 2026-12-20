@@ -53,7 +53,7 @@
     "extraTiers": [
       { "name": "investigating", "note": "ICU glibc baseline", "status": "plan", "items": ["Rocky / Alma / RHEL 9 (glibc fix pending)"] }
     ],
-    "footer": "daily ≈ 1 h: 44 package legs (main + stable) × 4-6 min, 4 at a time per arch · results as README badges"
+    "footer": "daily ≈ 50 min: 44 package legs (main + stable) × 4-6 min, 6 at a time on amd64, 4 on arm64 · results as README badges"
   },
   "legend": {
     "items": [
