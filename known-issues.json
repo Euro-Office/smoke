@@ -8,7 +8,7 @@
       "distros": ["ubuntu:26.04"],
       "workaround": "dummy-deb",
       "deps": { "libxml2": "" },
-      "fixedIn": null
+      "fixedIn": "9.4.0"
     },
     {
       "id": "el10-xvfb",
@@ -17,7 +17,7 @@
       "distros": ["rockylinux/rockylinux:10", "almalinux:10"],
       "workaround": "rpm-nodeps",
       "deps": { "xorg-x11-server-Xvfb": "" },
-      "fixedIn": null
+      "fixedIn": "9.4.0"
     },
     {
       "id": "suse-names",
@@ -74,7 +74,7 @@
       "title": "the arm64 deb doesn't depend on the GStreamer libraries its media plugin links",
       "distros": ["linux:arm64"],
       "check": "every ELF file finds its libraries",
-      "fixedIn": null
+      "fixedIn": "9.4.0"
     }
   ]
 }
