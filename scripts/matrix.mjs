@@ -2,27 +2,34 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The README status table and its shields.io badges, from distros.json and
-// the desktop legs.
-//   node scripts/matrix.mjs check                 the README table matches the data
-//   node scripts/matrix.mjs write                 rewrites the README table
-//   node scripts/matrix.mjs badges <jobs> <dir> [source]
+// The README status tables and their shields.io badges, from distros.json and
+// the desktop legs: one column for main, one for the stable line.
+//   node scripts/matrix.mjs check                 the README tables match the data
+//   node scripts/matrix.mjs write                 rewrites the README tables
+//   node scripts/matrix.mjs badges <jobs> <dir> <main source> <stable source> <release tag>
 //                                                 one endpoint JSON per cell, from the run's jobs
-//                                                 as JSON lines {name, conclusion, known}; source
-//                                                 release labels the package cells
-//   node scripts/matrix.mjs desktop-badges <jobs> <dir>
+//                                                 as JSON lines {name, conclusion, known}; the
+//                                                 sources say what the package legs installed
+//                                                 (main: main or release, stable: stable or release)
+//   node scripts/matrix.mjs desktop-badges <jobs> <dir> <release tag>
 //                                                 the same for the desktop cells, from the jobs of
-//                                                 desktop-daily.yml, with their own source each
+//                                                 desktop-daily.yml, the main ones with their own source
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { line } from './packages.mjs';
 
 const root = join(import.meta.dirname, '..');
 const readme = join(root, 'README.md');
 const distros = JSON.parse(readFileSync(join(root, 'distros.json'), 'utf8'));
-// the nightly job's matrix in documentserver.yml
+
+/** The header of the stable column. The badges warn when the release is of a newer line. */
+export const stableLine = '9.3';
+export const channels = ['main', 'stable'];
+
+// the image jobs of documentserver.yml: nightly (main), image and cluster-docs (the release)
 const images = [
-  { image: 'documentserver', arches: ['amd64', 'arm64'] },
-  { image: 'cluster-docs', arches: ['amd64'] },
+  { image: 'documentserver', title: 'documentserver image', arches: ['amd64', 'arm64'] },
+  { image: 'cluster-docs', title: 'cluster-docs image', arches: ['amd64'] },
 ];
 // the desktop job's matrix in desktopeditors.yml
 export const desktops = [
@@ -30,64 +37,82 @@ export const desktops = [
   { os: 'macos', title: 'macOS (.dmg)', arches: ['arm64'] },
   { os: 'linux', title: 'Linux (.deb)', arches: ['amd64', 'arm64'] },
 ];
-const arches = ['amd64', 'arm64'];
 const runsOf = (workflow) => `https://github.com/Euro-Office/smoke/actions/workflows/${workflow}?query=event%3Aschedule`;
 
-export const cell = (target, name, arch) => `${target}-${name.replace(/[^a-z0-9.]+/gi, '-')}-${arch}`;
+const names = {
+  ubuntu: 'Ubuntu',
+  debian: 'Debian',
+  fedora: 'Fedora',
+  'rockylinux/rockylinux': 'Rocky',
+  almalinux: 'AlmaLinux',
+  'opensuse/leap': 'openSUSE Leap',
+  'registry.suse.com/bci/bci-base': 'SLES BCI',
+};
+/** ubuntu:24.04 -> Ubuntu 24.04 */
+export const human = (distro) => {
+  const [image, tag] = distro.split(':');
+  return names[image] ? `${names[image]} ${tag}` : distro;
+};
+
+export const cell = (target, name, arch, channel) => `${target}-${name.replace(/[^a-z0-9.]+/gi, '-')}-${arch}-${channel}`;
 
 /** The cell of a job of documentserver.yml or desktop-daily.yml, by the names they give their legs. */
 export function cellOf(job) {
-  const pkg = /^packages-(amd64|arm64) \(\w+ (\S+)\) \/ smoke$/.exec(job);
-  if (pkg) return cell('package', pkg[2], pkg[1]);
-  const img = /^nightly \((\S+) (amd64|arm64)\) \/ smoke$/.exec(job);
-  if (img) return cell('image', img[1], img[2]);
-  if (job === 'helm-nightly / smoke') return cell('helm', 'docs', 'amd64');
-  const desktop = /^desktop \/ desktop \((windows|macos|linux) (amd64|arm64)\)$/.exec(job);
-  if (desktop) return cell('desktop', desktop[1], desktop[2]);
+  const pkg = /^packages-(amd64|arm64) \((main|stable) \w+ (\S+)\) \/ smoke$/.exec(job);
+  if (pkg) return cell('package', pkg[3], pkg[1], pkg[2]);
+  const nightly = /^nightly \((\S+) (amd64|arm64)\) \/ smoke$/.exec(job);
+  if (nightly) return cell('image', nightly[1], nightly[2], 'main');
+  const release = /^image \((amd64|arm64)\) \/ smoke$/.exec(job);
+  if (release) return cell('image', 'documentserver', release[1], 'stable');
+  if (job === 'cluster-docs / smoke') return cell('image', 'cluster-docs', 'amd64', 'stable');
+  if (job === 'helm-nightly / smoke') return cell('helm', 'docs', 'amd64', 'main');
+  if (job === 'helm / smoke') return cell('helm', 'docs', 'amd64', 'stable');
+  const desktop = /^(desktop|stable) \/ desktop \((windows|macos|linux) (amd64|arm64)\)$/.exec(job);
+  if (desktop) return cell('desktop', desktop[2], desktop[3], desktop[1] === 'desktop' ? 'main' : 'stable');
 }
 
-const rows = [
-  ...['supported', 'candidate'].map((tier) => ({
-    title: `${tier[0].toUpperCase()}${tier.slice(1)} packages`,
+const byArch = (target, name, arches) => (channel) => arches.map((a) => cell(target, name, a, channel));
+const tiers = ['supported', 'candidate'];
+const sections = [
+  {
+    title: 'DocumentServer packages',
     first: 'Distro',
-    rows: [...new Set(distros.filter((d) => d.tier === tier).map((d) => d.distro))].map((distro) => ({
-      name: distro,
-      cells: distros.filter((d) => d.distro === distro).map((d) => [d.arch, cell('package', distro, d.arch)]),
-    })),
-  })),
-  {
-    title: 'Nightly images',
-    first: 'Image',
-    rows: images.map(({ image, arches }) => ({ name: image, cells: arches.map((a) => [a, cell('image', image, a)]) })),
+    rows: [...new Set(tiers.flatMap((tier) => distros.filter((d) => d.tier === tier).map((d) => d.distro)))].map((distro) => {
+      const entries = distros.filter((d) => d.distro === distro);
+      return {
+        name: `${human(distro)}${entries[0].tier === 'candidate' ? ' · candidate' : ''}`,
+        ids: byArch('package', distro, entries.map((d) => d.arch)),
+      };
+    }),
   },
   {
-    title: 'Helm chart with the nightly images',
-    first: 'Chart',
-    rows: [{ name: 'docs (Kubernetes-Docs main)', cells: [['amd64', cell('helm', 'docs', 'amd64')]] }],
+    title: 'Images and Helm',
+    first: 'Artifact',
+    rows: [
+      ...images.map(({ image, title, arches }) => ({ name: title, ids: byArch('image', image, arches) })),
+      { name: 'Helm chart (Kubernetes-Docs main)', ids: byArch('helm', 'docs', ['amd64']) },
+    ],
   },
   {
-    title: 'Desktop editors of DesktopEditors main',
+    title: 'Desktop editors',
     first: 'Package',
     workflow: 'desktop-daily.yml',
-    rows: desktops.map(({ os, title, arches }) => ({ name: title, cells: arches.map((a) => [a, cell('desktop', os, a)]) })),
+    rows: desktops.map(({ os, title, arches }) => ({ name: title, ids: byArch('desktop', os, arches) })),
   },
 ];
-const cells = rows.flatMap((s) => s.rows.flatMap((r) => r.cells.map(([, id]) => id)));
+const cells = sections.flatMap((s) => s.rows.flatMap((r) => channels.flatMap(r.ids)));
 
 function table() {
-  return rows
+  return sections
     .map(({ title, first, rows, workflow = 'documentserver.yml' }) => {
       const badge = (id) =>
         `[![${id}](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Euro-Office/smoke/badges/${id}.json)](${runsOf(workflow)})`;
       return [
         `**${title}**`,
         '',
-        `| ${first} | ${arches.join(' | ')} |`,
-        `| --- |${arches.map(() => ' --- |').join('')}`,
-        ...rows.map(({ name, cells }) => {
-          const ids = Object.fromEntries(cells);
-          return `| ${name} | ${arches.map((a) => (ids[a] ? badge(ids[a]) : '')).join(' | ')} |`;
-        }),
+        `| ${first} | main | ${stableLine} |`,
+        '| --- | --- | --- |',
+        ...rows.map(({ name, ids }) => `| ${name} | ${channels.map((c) => ids(c).map(badge).join(' ')).join(' | ')} |`),
       ].join('\n');
     })
     .join('\n\n');
@@ -100,22 +125,36 @@ export function status(conclusion, known) {
   return ['failing', 'red'];
 }
 
-/** The package and desktop cells say which builds they tested when those weren't main's. */
-export const message = (id, text, source) =>
-  source === 'release' && /^(package|desktop)-/.test(id) ? `${text} (release)` : text;
+/**
+ * What a cell tested, when the column header doesn't say it: main's packages
+ * and desktop builds that fell back to the release, and the stable column's
+ * stable packages or release version.
+ */
+export function from(id, source, tag) {
+  if (id.endsWith('-main')) return source === 'release' && /^(package|desktop)-/.test(id) ? 'release' : '';
+  return source === 'stable' && id.startsWith('package-') ? 'stable' : (tag ?? '').replace(/^v/, '');
+}
+
+export const message = (text, source) => (source ? `${text} (${source})` : text);
 
 /** Writes the cells of one workflow: the desktop ones, or all others. A job's own source wins over the run's. */
-function badges(jobsFile, dir, source, desktop = false) {
+function badges(jobsFile, dir, sources, tag, desktop = false) {
+  if (tag && line(tag) !== stableLine)
+    console.log(`::warning::the release ${tag} is no ${stableLine}: set stableLine in scripts/matrix.mjs and run node scripts/matrix.mjs write`);
   const results = new Map();
-  for (const line of readFileSync(jobsFile, 'utf8').split('\n').filter(Boolean)) {
-    const job = JSON.parse(line);
+  for (const l of readFileSync(jobsFile, 'utf8').split('\n').filter(Boolean)) {
+    const job = JSON.parse(l);
     const id = cellOf(job.name);
-    if (id) results.set(id, [...status(job.conclusion, job.known), job.source ?? source]);
+    if (id) results.set(id, [status(job.conclusion, job.known), job.source]);
   }
   mkdirSync(dir, { recursive: true });
   for (const id of cells.filter((c) => c.startsWith('desktop-') === desktop)) {
-    const [text, color, from] = results.get(id) ?? [...status(), source];
-    writeFileSync(join(dir, `${id}.json`), JSON.stringify({ schemaVersion: 1, label: id.split('-').pop(), message: message(id, text, from), color }));
+    const [[text, color], source] = results.get(id) ?? [status()];
+    const channel = id.slice(id.lastIndexOf('-') + 1);
+    writeFileSync(
+      join(dir, `${id}.json`),
+      JSON.stringify({ schemaVersion: 1, label: id.split('-').at(-2), message: message(text, from(id, source ?? sources[channel], tag)), color }),
+    );
   }
 }
 
@@ -131,8 +170,8 @@ const inReadme = (text, name) => {
 
 if (process.argv[1] === import.meta.filename) {
   const [mode, ...args] = process.argv.slice(2);
-  if (mode === 'badges') badges(args[0], args[1], args[2]);
-  else if (mode === 'desktop-badges') badges(args[0], args[1], undefined, true);
+  if (mode === 'badges') badges(args[0], args[1], { main: args[2], stable: args[3] }, args[4]);
+  else if (mode === 'desktop-badges') badges(args[0], args[1], { main: 'main' }, args[2], true);
   else if (mode === 'write') {
     let text = readFileSync(readme, 'utf8');
     for (const [name, render] of Object.entries(blocks)) {
@@ -151,7 +190,7 @@ if (process.argv[1] === import.meta.filename) {
       process.exit(1);
     }
   } else {
-    console.error('usage: matrix.mjs check | write | badges <jobs> <dir> [source] | desktop-badges <jobs> <dir>');
+    console.error('usage: matrix.mjs check | write | badges <jobs> <dir> <main source> <stable source> <release tag> | desktop-badges <jobs> <dir> <release tag>');
     process.exit(2);
   }
 }

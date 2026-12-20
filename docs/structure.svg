@@ -49,7 +49,7 @@
 <text x="334" y="297" class="b" text-anchor="start">x2t starts as ds · fonts generated</text>
 <line x1="630" y1="271" x2="656" y2="271" class="arr" marker-end="url(#ah)"/>
 <rect x="660" y="204" width="220" height="134" rx="10" class="card soft"/>
-<text x="676" y="234" class="b" text-anchor="start">PR image, nightly, release</text>
+<text x="676" y="234" class="b" text-anchor="start">release + nightly daily</text>
 <text x="676" y="258" class="b" text-anchor="start">amd64 + arm64</text>
 <text x="676" y="282" class="b" text-anchor="start">~2 min · cluster ~1 min</text>
 <rect x="20" y="352" width="250" height="156" rx="10" class="card edge-done"/>
@@ -73,9 +73,9 @@
 <text x="334" y="467" class="b" text-anchor="start">--e2e: DS @smoke specs, source commit</text>
 <line x1="630" y1="430" x2="656" y2="430" class="arr" marker-end="url(#ah)"/>
 <rect x="660" y="352" width="220" height="156" rx="10" class="card soft"/>
-<text x="676" y="382" class="b" text-anchor="start">main daily, else release</text>
-<text x="676" y="406" class="b" text-anchor="start">release on PRs + weekly</text>
-<text x="676" y="430" class="b" text-anchor="start">~4-5 min per distro + arch</text>
+<text x="676" y="382" class="b" text-anchor="start">main + stable daily</text>
+<text x="676" y="406" class="b" text-anchor="start">release on PRs</text>
+<text x="676" y="430" class="b" text-anchor="start">~4-6 min per distro + arch</text>
 <rect x="20" y="522" width="250" height="118" rx="10" class="card edge-prog"/>
 <text x="36" y="548" class="h2" text-anchor="start">nextcloud</text>
 <rect x="154.67000000000002" y="532" width="103.33" height="20" rx="10" class="pill-prog"/>
@@ -115,7 +115,7 @@
 <text x="334" y="747" class="b" text-anchor="start">OS: file types, URL scheme, open-with</text>
 <line x1="630" y1="721" x2="656" y2="721" class="arr" marker-end="url(#ah)"/>
 <rect x="660" y="654" width="220" height="134" rx="10" class="card soft"/>
-<text x="676" y="684" class="b" text-anchor="start">daily: main, else release</text>
+<text x="676" y="684" class="b" text-anchor="start">daily: main + release</text>
 <text x="676" y="708" class="b" text-anchor="start">Windows x64 + arm64, macOS</text>
 <text x="676" y="732" class="b" text-anchor="start">Linux deb · rpm planned</text>
 <rect x="20" y="802" width="250" height="118" rx="10" class="card edge-done"/>
@@ -140,7 +140,7 @@
 <text x="676" y="880" class="b" text-anchor="start">~4 min per run in CI</text>
 <rect x="20" y="940" width="860" height="162" rx="10" class="card"/>
 <text x="36" y="966" class="h2" text-anchor="start">Package distro matrix</text>
-<text x="864" y="966" class="m" text-anchor="end">every entry × amd64 + arm64</text>
+<text x="864" y="966" class="m" text-anchor="end">every entry × amd64 + arm64 × main + stable</text>
 <text x="36" y="998" class="tier tier-done" text-anchor="start">supported</text>
 <rect x="150" y="984" width="94.32000000000001" height="20" rx="6" class="chip-done"/>
 <text x="197.16" y="998" class="chip" text-anchor="middle">Ubuntu 24.04</text>
@@ -168,7 +168,7 @@
 <text x="36" y="1050" class="tier tier-plan" text-anchor="start">investigating</text>
 <rect x="150" y="1036" width="278.76" height="20" rx="6" class="chip-plan"/>
 <text x="289.38" y="1050" class="chip" text-anchor="middle">Rocky / Alma / RHEL 9 (glibc fix pending)</text>
-<text x="36" y="1088" class="m" text-anchor="start">full nightly ≈ 27 min: 22 package legs × 4-5 min, 4 at a time per arch · results as README badges</text>
+<text x="36" y="1088" class="m" text-anchor="start">daily ≈ 1 h: 44 package legs (main + stable) × 4-6 min, 4 at a time per arch · results as README badges</text>
 <circle cx="26" cy="1124" r="5" class="dot-done"/>
 <text x="38" y="1129" class="m" text-anchor="start">on main</text>
 <circle cx="126" cy="1124" r="5" class="dot-prog"/>

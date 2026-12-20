@@ -16,13 +16,13 @@
       "name": "image", "label": "available", "status": "done",
       "brings": ["docker run --memory 4g", "standalone documentserver", "cluster-docs: no-server checks"],
       "checks": ["/healthcheck body is true", "7 conversions via ConvertService + JWT", "every ELF finds its libraries (ldd)", "x2t starts as ds · fonts generated"],
-      "runs": ["PR image, nightly, release", "amd64 + arm64", "~2 min · cluster ~1 min"]
+      "runs": ["release + nightly daily", "amd64 + arm64", "~2 min · cluster ~1 min"]
     },
     {
       "name": "package", "label": "available", "status": "done",
       "brings": ["distro container, systemd PID 1", ".deb / .rpm, documented steps", "amd64 + arm64, matrix below"],
       "checks": ["all server checks, plus:", "units active + enabled, start order", "kill -9 → restarted · DB/MQ restart", "container restart → all back", "--e2e: DS @smoke specs, source commit"],
-      "runs": ["main daily, else release", "release on PRs + weekly", "~4-5 min per distro + arch"]
+      "runs": ["main + stable daily", "release on PRs", "~4-6 min per distro + arch"]
     },
     {
       "name": "nextcloud", "label": "connector repo", "status": "prog",
@@ -34,7 +34,7 @@
       "name": "desktop", "label": "available", "status": "done",
       "brings": ["main build, else the release", "raw CDP on port 9333", "throwaway keychain on macOS"],
       "checks": ["signature: codesign / signtool", "libraries: otool · ldd · objdump", "CDP: open, type, save, reopen", "OS: file types, URL scheme, open-with"],
-      "runs": ["daily: main, else release", "Windows x64 + arm64, macOS", "Linux deb · rpm planned"]
+      "runs": ["daily: main + release", "Windows x64 + arm64, macOS", "Linux deb · rpm planned"]
     },
     {
       "name": "helm", "label": "available", "status": "done",
@@ -45,7 +45,7 @@
   ],
   "matrix": {
     "title": "Package distro matrix",
-    "subtitle": "every entry × amd64 + arm64",
+    "subtitle": "every entry × amd64 + arm64 × main + stable",
     "tiers": {
       "supported": { "note": "gating after 2-week trial", "status": "done" },
       "candidate": { "note": "report only", "status": "prog" }
@@ -53,7 +53,7 @@
     "extraTiers": [
       { "name": "investigating", "note": "ICU glibc baseline", "status": "plan", "items": ["Rocky / Alma / RHEL 9 (glibc fix pending)"] }
     ],
-    "footer": "full nightly ≈ 27 min: 22 package legs × 4-5 min, 4 at a time per arch · results as README badges"
+    "footer": "daily ≈ 1 h: 44 package legs (main + stable) × 4-6 min, 4 at a time per arch · results as README badges"
   },
   "legend": {
     "items": [

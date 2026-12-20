@@ -2,29 +2,37 @@
 // SPDX-FileCopyrightText: 2026 Euro-Office contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Which DocumentServer packages the distro legs of documentserver.yml install:
-// the ones DocumentServer's nightly built from main (daily), or the latest
-// release (weekly, for distro-side drift). The daily run falls back to the
-// release while the nightly keeps no packages (Euro-Office/smoke#17).
-//   node scripts/packages.mjs source <event> <schedule> <input>   main, release or a run id
+// Which DocumentServer packages the distro legs of documentserver.yml install,
+// per column of the README: main, the ones DocumentServer's nightly built
+// from main, and stable, the ones of the newest manual CI run of the stable
+// branch of the latest release's line past that release. Each falls back to
+// the latest release packages without them (main until Euro-Office/smoke#17).
+//   node scripts/packages.mjs channels <event> <input>   main and stable daily, else main, stable, release or a run id
+//   node scripts/packages.mjs line <tag>                  the stable line of a release tag: v9.3.10 -> 9.3
 //   node scripts/packages.mjs pick <arch> <artifacts.json> [run-id]
 //                         "<run id> <head sha>" of the artifact packages-<arch>, or nothing
+//   node scripts/packages.mjs stable <runs.json> <artifacts.json> <branch> <release sha> <release commit date>
+//                         "<run id> <head sha>" of the stable build, or nothing
 //   node scripts/packages.mjs fallback <source> <amd64 pick> <arm64 pick>   the source to install
 //   node scripts/packages.mjs newest <name> <branch> <artifacts.json>
 //                         "<run id> <head sha>" of the newest artifact of that branch, or nothing
 //                         (desktopeditors.yml: the builds of DesktopEditors main)
 
-/** The weekly cron of documentserver.yml that installs the release packages. */
-export const weekly = '0 12 * * 1';
 /** The head branch of DocumentServer's nightly build, a pull request into main. */
 export const nightly = 'chore/nightly-submodule-bump';
 
-/** What the package legs install: main, release, or a DocumentServer run id from a manual run. */
-export function source(event, schedule, input) {
-  if (event === 'schedule') return schedule === weekly ? 'release' : 'main';
-  const picked = input || 'main';
-  if (!/^(main|release|\d+)$/.test(picked)) throw new Error(`packages: main, release or a run id, not ${picked}`);
-  return picked;
+/** What the package legs install: both columns daily, else main, stable, release or a DocumentServer run id. */
+export function channels(event, input) {
+  const picked = event === 'schedule' || !input ? 'daily' : input;
+  if (!/^(daily|main|stable|release|\d+)$/.test(picked)) throw new Error(`packages: daily, main, stable, release or a run id, not ${picked}`);
+  return picked === 'daily' ? ['main', 'stable'] : [picked];
+}
+
+/** The stable line of a release tag, whose branch is stable-<line>: v9.3.10 -> 9.3. */
+export function line(tag) {
+  const m = /^v(\d+\.\d+)\./.exec(tag);
+  if (!m) throw new Error(`no release tag: ${tag}`);
+  return m[1];
 }
 
 /**
@@ -47,19 +55,54 @@ export function newest(artifacts, name, branch, runId) {
 /** The newest packages-<arch> of the given DocumentServer run, else of its nightly. */
 export const pick = (artifacts, arch, runId) => newest(artifacts, `packages-${arch}`, nightly, runId);
 
+/** The stable branches, one per line; stable-9.3.8 style branches are old patch branches. */
+export const stableBranch = /^stable-\d+\.\d+$/;
+
+/**
+ * The stable build: the newest successful CI run of the stable branch that
+ * DocumentServer's daily stable build dispatched (github-actions[bot], not a
+ * person's run with other submodule branches), with packages for both arches,
+ * of a commit newer than the release. Right after a release the newest run is
+ * still of a commit before it: nothing to test but the release then.
+ */
+export const stable = (runs, artifacts, branch, release) =>
+  runs
+    .filter(
+      (r) =>
+        stableBranch.test(branch) &&
+        r.path === '.github/workflows/ci.yml' &&
+        r.event === 'workflow_dispatch' &&
+        r.triggering_actor?.login === 'github-actions[bot]' &&
+        r.conclusion === 'success' &&
+        r.head_branch === branch &&
+        r.head_repository?.id === r.repository?.id &&
+        r.head_sha !== release.sha &&
+        Date.parse(r.head_commit?.timestamp) > Date.parse(release.date) &&
+        pick(artifacts, 'amd64', r.id) &&
+        pick(artifacts, 'arm64', r.id),
+    )
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+
 /** main without packages for every arch falls back to the release; a given run id never does. */
 export const fallback = (source, amd64, arm64) => (source === 'main' && !(amd64 && arm64) ? 'release' : source);
 
 if (process.argv[1] === import.meta.filename) {
   const [mode, ...args] = process.argv.slice(2);
   const { readFileSync } = await import('node:fs');
+  const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
   const print = (a) => a && console.log(a.workflow_run.id, a.workflow_run.head_sha);
-  if (mode === 'source') console.log(source(...args));
-  else if (mode === 'pick') print(pick(JSON.parse(readFileSync(args[1], 'utf8')), args[0], args[2]));
-  else if (mode === 'newest') print(newest(JSON.parse(readFileSync(args[2], 'utf8')), args[0], args[1]));
+  if (mode === 'channels') console.log(channels(...args).join(' '));
+  else if (mode === 'line') console.log(line(args[0]));
+  else if (mode === 'pick') print(pick(json(args[1]), args[0], args[2]));
+  else if (mode === 'stable') {
+    const run = stable(json(args[0]), json(args[1]), args[2], { sha: args[3], date: args[4] });
+    if (run) console.log(run.id, run.head_sha);
+  } else if (mode === 'newest') print(newest(json(args[2]), args[0], args[1]));
   else if (mode === 'fallback') console.log(fallback(...args));
   else {
-    console.error('usage: packages.mjs source <event> <schedule> <input> | pick <arch> <artifacts.json> [run-id] | newest <name> <branch> <artifacts.json> | fallback <source> <amd64 pick> <arm64 pick>');
+    console.error(
+      'usage: packages.mjs channels <event> <input> | line <tag> | pick <arch> <artifacts.json> [run-id] | stable <runs.json> <artifacts.json> <branch> <release sha> <release commit date> | newest <name> <branch> <artifacts.json> | fallback <source> <amd64 pick> <arm64 pick>',
+    );
     process.exit(2);
   }
 }

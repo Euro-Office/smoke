@@ -3,8 +3,8 @@
 
 # The daily desktop run for the README badges: desktopeditors.yml on the
 # builds of DesktopEditors main, each leg falling back to the latest release
-# (labelled "(release)") until Euro-Office/smoke#17. A manual run on main
-# refreshes the badges.
+# (labelled "(release)") until Euro-Office/smoke#17, and on the latest
+# release for the stable column. A manual run on main refreshes the badges.
 
 name: Desktop daily
 
@@ -30,10 +30,19 @@ jobs:
       builds: main
       smoke-ref: ${{ github.sha }}
 
+  # the latest release, the stable column of the README; scripts/matrix.mjs reads the leg names
+  stable:
+    uses: ./.github/workflows/desktopeditors.yml
+    permissions:
+      contents: read
+    with:
+      builds: release
+      smoke-ref: ${{ github.sha }}
+
   # One shields.io endpoint per desktop cell of the README status table, see
   # documentserver.yml
   badges:
-    needs: [desktop]
+    needs: [desktop, stable]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
@@ -52,15 +61,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
         run: |
+          tag=$(gh release view -R Euro-Office/DesktopEditors --json tagName --jq .tagName)
           # known: see "Report known issues"; release: see "Pick the build of DesktopEditors main"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --paginate \
-            --jq '.jobs[] | select(.name | startswith("desktop / desktop (")) | {id, name, conclusion}' |
+            --jq '.jobs[] | select(.name | test("^(desktop|stable) / desktop \\(")) | {id, name, conclusion}' |
             while read -r job; do
               titles=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$(jq .id <<<"$job")/annotations" --jq '[.[].title]')
               jq -c --argjson t "$titles" '. + {known: ($t | index("known issue") != null),
                 source: (if ($t | index("release fallback")) then "release" else "main" end)}' <<<"$job"
             done > "$RUNNER_TEMP/jobs.jsonl"
-          node scripts/matrix.mjs desktop-badges "$RUNNER_TEMP/jobs.jsonl" "$RUNNER_TEMP/badges"
+          node scripts/matrix.mjs desktop-badges "$RUNNER_TEMP/jobs.jsonl" "$RUNNER_TEMP/badges" "$tag"
       - name: Push them to the badges branch
         env:
           GH_TOKEN: ${{ github.token }}
