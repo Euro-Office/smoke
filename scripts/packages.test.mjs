@@ -126,6 +126,8 @@ test('picks the newest CI run the stable build dispatched past the release, with
   ];
   const artifacts = [1, 2, 3, 4, 5, 6, 7, 9, 10].flatMap(packages).concat(artifact('packages-amd64', 8, '2026-12-19T18:00:00Z'));
   assert.equal(stable(runs, artifacts, 'stable-9.3', release).id, 1);
+  const older = run(11, '2026-12-18T06:00:00Z');
+  assert.equal(stable([older, runs[0]], artifacts.concat(packages(11)), 'stable-9.3', release).id, 1, 'the newest of two');
   assert.equal(stable(runs, artifacts, 'stable-9.3', { sha: 'sha1', date: '2026-12-19T11:00:00Z' }), undefined, 'nothing newer than the release');
   assert.equal(stable(runs, artifacts, 'stable-9.3.8', release), undefined, 'no patch branch');
   assert.equal(stable(runs, [], 'stable-9.3', release), undefined);
