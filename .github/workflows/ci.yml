@@ -33,7 +33,7 @@ jobs:
       - run: npm run lint
       - name: Check docs/structure.svg is up to date
         run: npm run diagram && git diff --exit-code docs/structure.svg
-      - run: shellcheck targets/package-install.sh fixtures/make-odf.sh scripts/push-badges.sh
+      - run: shellcheck targets/package-install.sh targets/desktop-container.sh fixtures/make-odf.sh scripts/push-badges.sh
       - run: node --test scripts/*.test.mjs
       - name: The README status table matches distros.json
         run: node scripts/matrix.mjs check

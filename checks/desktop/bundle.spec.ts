@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
-import { closeSync, existsSync, openSync, readSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { accessSync, closeSync, constants, existsSync, openSync, readSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { known, remindFixed } from '../../lib/known-check';
 
@@ -26,6 +26,15 @@ function files(dir: string): string[] {
   });
 }
 
+function readable(file: string): boolean {
+  try {
+    accessSync(file, constants.R_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function magic(file: string): string {
   const fd = openSync(file, 'r');
   const head = Buffer.alloc(4);
@@ -39,9 +48,12 @@ const KNOWN_MISSING: [RegExp, string][] = [
   [/qsql\w+\.(so|dll)/i, 'Qt SQL driver for a database client the app does not use'],
   [/Qt6Quick3DSpatialAudiod?\./i, 'unused Qt module shipped without its dependencies'],
 ];
-// Not in the Depends of the deb (gstreamer plugins-bad), a known issue on the
-// legs known-issues.json names; the x64 runner image happens to have them
-const GSTREAMER = /libgstreamermediaplugin\.so: libgst(play|photography|gl)-1\.0/;
+// System libraries the package doesn't pull in, a known issue on the legs
+// known-issues.json names: the deb lacks GStreamer plugins-bad (the x64 runner
+// image happens to have them), the rpm also NSS, libSM and Fedora's name of libbz2
+const UNDECLARED = process.env.SMOKE_APP_RPM
+  ? /: lib(gst(play|photography|gl)-1\.0|nss3|nssutil3|smime3|nspr4|plc4|plds4|SM|ICE|bz2)\.so/
+  : /libgstreamermediaplugin\.so: libgst(play|photography|gl)-1\.0/;
 
 function expectAllFound(missing: string[], what: string) {
   const unknown = missing.filter((m) => {
@@ -181,7 +193,8 @@ test.describe('Linux', () => {
 
   test('every ELF file finds its libraries', () => {
     test.setTimeout(300_000);
-    const elves = files(app()).filter((f) => magic(f) === '7f454c46');
+    // unreadable files: the next check
+    const elves = files(app()).filter((f) => readable(f) && magic(f) === '7f454c46');
     expect(elves.length).toBeGreaterThan(10);
     // as the launcher runs it: with every directory of the app that holds a library
     // ponytail: wider than the launcher's own LD_LIBRARY_PATH, read it from the launcher if that hides a miss
@@ -192,10 +205,16 @@ test.describe('Linux', () => {
       for (const [, lib] of r.stdout.matchAll(/^\s*(\S+) => not found/gm)) missing.push(`${basename(file)}: ${lib}`);
     }
     expectAllFound(
-      missing.filter((m) => !GSTREAMER.test(m)),
+      missing.filter((m) => !UNDECLARED.test(m)),
       'libraries ldd does not find',
     );
     known();
-    expect(missing.filter((m) => GSTREAMER.test(m)), 'GStreamer libraries the deb does not depend on').toEqual([]);
+    expect(missing.filter((m) => UNDECLARED.test(m)), 'system libraries the package does not depend on').toEqual([]);
+  });
+
+  test('every file of the app is readable', () => {
+    const unreadable = files(app()).filter((f) => !readable(f));
+    known();
+    expect(unreadable, 'files other users cannot read').toEqual([]);
   });
 });

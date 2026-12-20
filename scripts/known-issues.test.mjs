@@ -82,7 +82,7 @@ test('known-issues.json entries are well formed', () => {
     assert.ok(k.fixedIn === null || /^\d+\.\d+\.\d+$/.test(k.fixedIn), k.id);
     if (isDesktop(k)) {
       assert.ok(!k.workaround && k.distros?.length, `${k.id}: a check on named desktop legs`);
-      for (const d of k.distros) assert.match(d, /^(windows|macos|linux)(:(amd64|arm64))?$/, k.id);
+      for (const d of k.distros) assert.match(d, /^(windows|macos|linux|linux-rpm)(:(amd64|arm64))?$/, k.id);
     } else
       for (const d of k.distros ?? []) assert.ok(distros.some((x) => x === d || x.split(':')[0] === d), `${k.id}: ${d} not in distros.json`);
   }
@@ -99,6 +99,14 @@ test('names a desktop leg and its version, which the desktop entries match', () 
     leg: 'linux:arm64',
     version: '9.4.0-dev.42',
   });
+  assert.deepEqual(desktopLeg('euro-office-euro-office-9.3.10-0.x86_64.rpm', 'linux', 'x64'), {
+    leg: 'linux-rpm:amd64',
+    version: '9.3.10-0',
+  });
+  assert.deepEqual(desktopLeg('euro-office-euro-office-9.4.0-dev.42.aarch64.rpm', 'linux', 'arm64'), {
+    leg: 'linux-rpm:arm64',
+    version: '9.4.0-dev.42',
+  });
   assert.deepEqual(desktopLeg('Euro-Office.app', 'darwin', 'arm64'), { leg: 'macos:arm64', version: '' });
   const xlsx = 'opens, edits and saves a xlsx';
   const elf = 'every ELF file finds its libraries';
@@ -108,4 +116,6 @@ test('names a desktop leg and its version, which the desktop entries match', () 
   assert.equal(checkIssue(xlsx, 'macos:arm64', '9.3.10-0', os), undefined);
   assert.equal(checkIssue(elf, 'linux:arm64', '9.3.10-0')?.id, 'desktop-deb-gstreamer');
   assert.equal(checkIssue(elf, 'linux:amd64', '9.3.10-0'), undefined);
+  // a deb entry is no rpm one
+  assert.equal(checkIssue(elf, 'linux-rpm:arm64', '9.3.10-0')?.id, 'desktop-rpm-deps');
 });

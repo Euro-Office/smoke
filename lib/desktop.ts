@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
+import { type ChildProcess, execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, openSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
@@ -146,6 +146,13 @@ export function captureScreen(file: string): boolean {
 const WIN_APP = 'editors.exe';
 const windowsAppRunning = () =>
   spawnSync('tasklist', ['/FI', `IMAGENAME eq ${WIN_APP}`, '/NH'], { encoding: 'utf8' }).stdout.includes(WIN_APP);
+
+/** The files of the installed Linux package SMOKE_APP_PKG, an .rpm with SMOKE_APP_RPM, else a .deb */
+export const packageFiles = () =>
+  (process.env.SMOKE_APP_RPM
+    ? execFileSync('rpm', ['-ql', process.env.SMOKE_APP_PKG!], { encoding: 'utf8' })
+    : execFileSync('dpkg', ['-L', process.env.SMOKE_APP_PKG!], { encoding: 'utf8' })
+  ).split('\n');
 
 export const editorEval = <T>(page: Page, expression: string) => page.evaluate<T>(`(api => ${expression})(${EDITOR})`);
 

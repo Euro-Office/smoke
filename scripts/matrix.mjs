@@ -36,6 +36,7 @@ export const desktops = [
   { os: 'windows', title: 'Windows (.exe)', arches: ['amd64', 'arm64'] },
   { os: 'macos', title: 'macOS (.dmg)', arches: ['arm64'] },
   { os: 'linux', title: 'Linux (.deb)', arches: ['amd64', 'arm64'] },
+  { os: 'linux-rpm', title: 'Linux (.rpm)', arches: ['amd64', 'arm64'] },
 ];
 const runsOf = (workflow) => `https://github.com/Euro-Office/smoke/actions/workflows/${workflow}?query=event%3Aschedule`;
 
@@ -67,7 +68,7 @@ export function cellOf(job) {
   if (job === 'cluster-docs / smoke') return cell('image', 'cluster-docs', 'amd64', 'stable');
   if (job === 'helm-nightly / smoke') return cell('helm', 'docs', 'amd64', 'main');
   if (job === 'helm / smoke') return cell('helm', 'docs', 'amd64', 'stable');
-  const desktop = /^(desktop|stable) \/ desktop \((windows|macos|linux) (amd64|arm64)\)$/.exec(job);
+  const desktop = /^(desktop|stable) \/ desktop \((windows|macos|linux|linux-rpm) (amd64|arm64)\)$/.exec(job);
   if (desktop) return cell('desktop', desktop[2], desktop[3], desktop[1] === 'desktop' ? 'main' : 'stable');
 }
 

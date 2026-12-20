@@ -11,6 +11,7 @@ const usage = `Usage:
   smoke package --artifact <path or URL of a .deb/.rpm> --distro <image, e.g. ubuntu:24.04>
                 [--e2e [--e2e-ref <DocumentServer commit or tag>]] [-- <playwright args>]
   smoke desktop --artifact <path or URL of the .dmg/.exe/.deb for this OS> [--signed] [-- <playwright args>]
+  smoke desktop --artifact <path or URL of an .rpm> --distro <dnf image, e.g. fedora:44> [--signed] [-- <playwright args>]
   smoke helm    --artifact <chart: oci://..., .tgz URL or path> [--image-tag <tag>] [--set <key=value> ...] [-- <playwright args>]`;
 
 const argv = process.argv.slice(2);
@@ -57,18 +58,34 @@ if (values.help || !valid) {
   process.exit(values.help ? 0 : 2);
 }
 
+const root = fileURLToPath(new URL('..', import.meta.url));
+// a package or chart path is relative to where smoke was called, not to this repo
+const artifact =
+  target !== 'image' && !/^(https?|oci):\/\//.test(values.artifact) ? resolve(values.artifact) : values.artifact;
+
+// desktop in a distro container: the same target inside it, see targets/desktop-container.sh
+if (target === 'desktop' && values.distro) {
+  const mounts = [`${root}:${root}`, ...(artifact.startsWith('/') ? [`${artifact}:${artifact}:ro`] : [])].flatMap((m) => ['-v', m]);
+  const result = spawnSync(
+    'docker',
+    ['run', '--rm', '--memory', '4g', '--shm-size', '1g', '-e', `SMOKE_UID=${process.getuid?.() ?? 1000}`, ...mounts,
+      '-w', root, values.distro, 'bash', 'targets/desktop-container.sh',
+      '--artifact', artifact, ...(values.signed ? ['--signed'] : []), '--', ...passThrough],
+    { stdio: 'inherit' },
+  );
+  process.exit(result.status ?? 1);
+}
+
 const config = target === 'desktop' ? ['--config', 'playwright.desktop.config.ts'] : [];
 // node itself instead of npx: Windows can't spawn npx.cmd without a shell
 const cli = fileURLToPath(import.meta.resolve('@playwright/test/cli'));
 const result = spawnSync(process.execPath, [cli, 'test', ...config, ...passThrough], {
-  cwd: fileURLToPath(new URL('..', import.meta.url)),
+  cwd: root,
   stdio: 'inherit',
   env: {
     ...process.env,
     SMOKE_TARGET: target,
-    // a package or chart path is relative to where smoke was called, not to this repo
-    SMOKE_ARTIFACT:
-      target !== 'image' && !/^(https?|oci):\/\//.test(values.artifact) ? resolve(values.artifact) : values.artifact,
+    SMOKE_ARTIFACT: artifact,
     SMOKE_DISTRO: values.distro ?? '',
     SMOKE_NO_SERVER: values['no-server'] ? '1' : '',
     SMOKE_SIGNED: values.signed ? '1' : '',

@@ -27,6 +27,7 @@ test('maps the job names of documentserver.yml and desktop-daily.yml to badge ce
   assert.equal(cellOf('package / smoke'), undefined);
   assert.equal(cellOf('desktop / desktop (windows amd64)'), 'desktop-windows-amd64-main');
   assert.equal(cellOf('stable / desktop (linux arm64)'), 'desktop-linux-arm64-stable');
+  assert.equal(cellOf('stable / desktop (linux-rpm amd64)'), 'desktop-linux-rpm-amd64-stable');
   assert.equal(cellOf('desktop (linux arm64)'), undefined);
   assert.equal(cellOf('release'), undefined);
 });
@@ -101,7 +102,7 @@ test('says what a cell tested when the column does not', () => {
 
 test('the desktop cells are the legs of desktopeditors.yml', () => {
   const workflow = readFileSync(new URL('../.github/workflows/desktopeditors.yml', import.meta.url), 'utf8');
-  const legs = [...workflow.matchAll(/platform: (\w+), arch: (\w+)/g)].map((m) => `${m[1]} ${m[2]}`).sort();
+  const legs = [...workflow.matchAll(/platform: ([\w-]+), arch: (\w+)/g)].map((m) => `${m[1]} ${m[2]}`).sort();
   assert.deepEqual(legs, desktops.flatMap(({ os, arches }) => arches.map((a) => `${os} ${a}`)).sort());
 });
 

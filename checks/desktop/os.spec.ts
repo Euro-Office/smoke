@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
+import { packageFiles } from '../../lib/desktop';
 
 // What the OS learns from the install: document types, the URL scheme, the
 // update feed. Never changes the default apps of the machine it runs on.
@@ -129,8 +130,7 @@ test.describe('Linux', () => {
   test.skip(process.platform !== 'linux');
   const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   const desktopFile = () => {
-    const pkgFiles = execFileSync('dpkg', ['-L', process.env.SMOKE_APP_PKG!], { encoding: 'utf8' }).split('\n');
-    const file = pkgFiles.find((f) => /^\/usr\/share\/applications\/[^/]+\.desktop$/.test(f));
+    const file = packageFiles().find((f) => /^\/usr\/share\/applications\/[^/]+\.desktop$/.test(f));
     expect(file, 'a .desktop file in /usr/share/applications').toBeTruthy();
     return file!;
   };

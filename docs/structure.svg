@@ -117,7 +117,7 @@
 <rect x="660" y="654" width="220" height="134" rx="10" class="card soft"/>
 <text x="676" y="684" class="b" text-anchor="start">daily: main + release</text>
 <text x="676" y="708" class="b" text-anchor="start">Windows x64 + arm64, macOS</text>
-<text x="676" y="732" class="b" text-anchor="start">Linux deb · rpm planned</text>
+<text x="676" y="732" class="b" text-anchor="start">Linux deb + Fedora rpm</text>
 <rect x="20" y="802" width="250" height="118" rx="10" class="card edge-done"/>
 <text x="36" y="828" class="h2" text-anchor="start">helm</text>
 <rect x="185.14499999999998" y="812" width="72.855" height="20" rx="10" class="pill-done"/>

@@ -3,6 +3,7 @@ import { copyFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '../../lib/cdp';
 import { App, captureScreen, editorEval, waitFor, zipText } from '../../lib/desktop';
+import { known, remindFixed } from '../../lib/known-check';
 
 // Open a file the way the OS hands it over, type through the DevTools input
 // API (as a keyboard would), save, quit, and find the text in the saved file.
@@ -10,6 +11,8 @@ import { App, captureScreen, editorEval, waitFor, zipText } from '../../lib/desk
 
 let app: App | undefined;
 let page: Page | undefined;
+
+test.afterEach(remindFixed());
 
 test.afterEach(async ({}, testInfo) => {
   // after a timeout the hook would get none left for the attachments
@@ -35,6 +38,7 @@ for (const [format, commit] of [
 ] as const) {
   test(`opens, edits and saves a ${format}`, async () => {
     test.setTimeout(180_000);
+    known();
     const file = join(mkdtempSync(join(process.env.SMOKE_DESKTOP_TMP!, 'doc-')), `smoke.${format}`);
     copyFileSync(join(import.meta.dirname, '../../fixtures', `fixture.${format}`), file);
     const marker = `smoke-${format}-${Date.now()}`;

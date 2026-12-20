@@ -2,11 +2,12 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { lstatSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
+import { packageFiles } from '../lib/desktop';
 import { desktopLeg } from '../lib/known-issues';
 
 /**
  * Playwright global setup of the desktop target: installs the desktop editors
- * package for this OS (dmg, Inno .exe or .deb) and hands its location to the
+ * package for this OS (dmg, Inno .exe, .deb or .rpm) and hands its location to the
  * checks in env. The returned function is the teardown.
  *
  * - SMOKE_APP: the installed app, macOS: the .app bundle, else its directory
@@ -43,7 +44,7 @@ export default async function setup() {
     if (process.platform === 'darwin') installDmg(file, tmp, cleanup);
     else if (!process.env.CI) throw new Error('the desktop target installs system-wide here: run it in CI or a VM');
     else if (process.platform === 'win32') installInno(file, tmp);
-    else installDeb(file);
+    else installLinux(file);
   } catch (e) {
     teardown();
     throw e;
@@ -166,24 +167,33 @@ function skipUpdateQuestion(exe: string) {
   console.log(`WinSparkle: CheckForUpdates=0 in ${r.stdout.trim()}`);
 }
 
-/** apt installs the .deb with its dependencies, the launcher in /usr/bin sets up the library path. */
-function installDeb(deb: string) {
+/**
+ * apt installs the .deb, dnf the .rpm (in a distro container, see
+ * targets/desktop-container.sh), with their dependencies; the launcher in
+ * /usr/bin sets up the library path.
+ */
+function installLinux(file: string) {
+  const rpm = file.endsWith('.rpm');
+  const path = file.startsWith('/') ? file : `./${file}`;
   const r = spawnSync(
     'sudo',
-    ['apt-get', 'install', '-y', '--no-install-recommends', deb.startsWith('/') ? deb : `./${deb}`],
+    rpm ? ['dnf', 'install', '-y', path] : ['apt-get', 'install', '-y', '--no-install-recommends', path],
     {
       stdio: 'inherit',
       env: { ...process.env, DEBIAN_FRONTEND: 'noninteractive' },
     },
   );
-  if (r.status !== 0) throw new Error(`installing ${basename(deb)} failed, see the output above`);
-  const pkg = execFileSync('dpkg-deb', ['-f', deb, 'Package'], { encoding: 'utf8' }).trim();
-  const files = execFileSync('dpkg', ['-L', pkg], { encoding: 'utf8' }).split('\n');
+  if (r.status !== 0) throw new Error(`installing ${basename(file)} failed, see the output above`);
+  const pkg = rpm
+    ? execFileSync('rpm', ['-qp', '--qf', '%{NAME}', file], { encoding: 'utf8' }).trim()
+    : execFileSync('dpkg-deb', ['-f', file, 'Package'], { encoding: 'utf8' }).trim();
+  process.env.SMOKE_APP_PKG = pkg;
+  process.env.SMOKE_APP_RPM = rpm ? '1' : '';
+  const files = packageFiles();
   const binary = files.find((f) => /^\/opt\/.*\/DesktopEditors$/.test(f));
   // the package also links "desktopeditors" to the launcher, take the file
   const launcher = files.find((f) => f.startsWith('/usr/bin/') && lstatSync(f).isFile());
   if (!binary || !launcher) throw new Error(`no DesktopEditors in /opt or launcher in /usr/bin in ${pkg}`);
   process.env.SMOKE_APP = binary.replace(/\/DesktopEditors$/, '');
   process.env.SMOKE_APP_EXE = launcher;
-  process.env.SMOKE_APP_PKG = pkg;
 }
