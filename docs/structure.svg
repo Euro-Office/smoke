@@ -168,7 +168,7 @@
 <text x="36" y="1050" class="tier tier-plan" text-anchor="start">investigating</text>
 <rect x="150" y="1036" width="278.76" height="20" rx="6" class="chip-plan"/>
 <text x="289.38" y="1050" class="chip" text-anchor="middle">Rocky / Alma / RHEL 9 (glibc fix pending)</text>
-<text x="36" y="1088" class="m" text-anchor="start">daily ≈ 1 h: 44 package legs (main + stable) × 4-6 min, 4 at a time per arch · results as README badges</text>
+<text x="36" y="1088" class="m" text-anchor="start">daily ≈ 50 min: 44 package legs (main + stable) × 4-6 min, 6 at a time on amd64, 4 on arm64 · results as README badges</text>
 <circle cx="26" cy="1124" r="5" class="dot-done"/>
 <text x="38" y="1129" class="m" text-anchor="start">on main</text>
 <circle cx="126" cy="1124" r="5" class="dot-prog"/>

@@ -103,5 +103,5 @@ DocumentServer runs the package legs itself on `release/*` pull requests, from t
 
 ## Releasing
 
-1. Set the `smoke-ref` defaults in `smoke.yml` and `desktopeditors.yml` to the new tag, merge
+1. Set the `smoke-ref` defaults in `smoke.yml` and `desktopeditors.yml` to the new tag, merge (CI fails while they name an older tag than the latest)
 2. Tag that commit and push the tag
