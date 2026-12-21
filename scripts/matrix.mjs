@@ -14,7 +14,7 @@
 //   node scripts/matrix.mjs desktop-badges <jobs> <dir> <release tag>
 //                                                 the same for the desktop cells, from the jobs of
 //                                                 desktop-daily.yml, the main ones with their own source
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { line } from './packages.mjs';
 
@@ -119,11 +119,18 @@ function table() {
     .join('\n\n');
 }
 
+// One badge width whatever the result: shields.io trims spaces but keeps the
+// blank braille pattern, and these words padded like this all measure 118 px
+// with an amd64 label, 114 with arm64. Measure again before changing a word:
+// widths round per badge, so even the split of the padding matters.
+const pad = (left, word, right) => '\u2800'.repeat(left) + word + '\u2800'.repeat(right);
+export const words = { ok: pad(3, 'ok', 3), failed: pad(1, 'failed', 3), known: pad(1, 'known', 2), skip: pad(2, 'skip', 3) };
+
 /** A leg's badge: known means it passed with expected failures (test.fail). */
 export function status(conclusion, known) {
-  if (conclusion === 'success') return known ? ['known issue', 'yellow'] : ['passing', 'brightgreen'];
-  if (!conclusion || conclusion === 'skipped' || conclusion === 'cancelled') return ['unknown', 'lightgrey'];
-  return ['failing', 'red'];
+  if (conclusion === 'success') return known ? [words.known, 'yellow'] : [words.ok, 'brightgreen'];
+  if (!conclusion || conclusion === 'skipped' || conclusion === 'cancelled') return [words.skip, 'lightgrey'];
+  return [words.failed, 'red'];
 }
 
 /**
@@ -136,8 +143,6 @@ export function from(id, source, tag) {
   return source === 'stable' && id.startsWith('package-') ? 'stable' : (tag ?? '').replace(/^v/, '');
 }
 
-export const message = (text, source) => (source ? `${text} (${source})` : text);
-
 /** Writes the cells of one workflow: the desktop ones, or all others. A job's own source wins over the run's. */
 function badges(jobsFile, dir, sources, tag, desktop = false) {
   if (tag && line(tag) !== stableLine)
@@ -149,14 +154,17 @@ function badges(jobsFile, dir, sources, tag, desktop = false) {
     if (id) results.set(id, [status(job.conclusion, job.known), job.source]);
   }
   mkdirSync(dir, { recursive: true });
+  const tested = [];
   for (const id of cells.filter((c) => c.startsWith('desktop-') === desktop)) {
     const [[text, color], source] = results.get(id) ?? [status()];
     const channel = id.slice(id.lastIndexOf('-') + 1);
-    writeFileSync(
-      join(dir, `${id}.json`),
-      JSON.stringify({ schemaVersion: 1, label: id.split('-').at(-2), message: message(text, from(id, source ?? sources[channel], tag)), color }),
-    );
+    const what = from(id, source ?? sources[channel], tag);
+    if (what && text !== words.skip) tested.push(`| ${id} | ${what} |`);
+    writeFileSync(join(dir, `${id}.json`), JSON.stringify({ schemaVersion: 1, label: id.split('-').at(-2), message: text, color }));
   }
+  // the badges have no room for it: the run summary says what a cell tested when its column doesn't
+  if (tested.length && process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, ['### What the badges tested', '', '| Cell | Tested |', '| --- | --- |', ...tested, ''].join('\n'));
 }
 
 // generated README blocks: <!-- name:start --> ... <!-- name:end -->

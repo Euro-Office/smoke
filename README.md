@@ -6,9 +6,9 @@ Checks that a built Euro-Office artifact installs, starts and works: Docker imag
 
 ## Status
 
-Daily runs, one badge per arch. `main`: DocumentServer's nightly (images, Helm chart, packages) and DesktopEditors main; without a main build a leg tests the latest release and says "(release)", until [#17](https://github.com/Euro-Office/smoke/issues/17). The stable line: the latest release images, chart and desktop editors, and the packages of DocumentServer's daily stable build, "(stable)", or else the release's, e.g. "(9.3.10)".
+Daily runs, one badge per arch. `main`: DocumentServer's nightly (images, Helm chart, packages) and DesktopEditors main; without a main build a leg tests the latest release, until [#17](https://github.com/Euro-Office/smoke/issues/17). The stable line: the latest release images, chart and desktop editors, and the packages of DocumentServer's daily stable build, or else the release's. A run's summary lists the cells that tested a release or the stable build.
 
-Green: passing. Yellow: a known issue, tracked in [#13](https://github.com/Euro-Office/smoke/issues/13). Red: failing. Grey: didn't run. Packages are tested on the distros of the [install docs](https://github.com/Euro-Office/documentation/tree/main/docs/installation) and on `candidate` ones worth knowing about.
+ok: passing. known: a known issue, tracked in [#13](https://github.com/Euro-Office/smoke/issues/13). failed: failing. skip: didn't run. Packages are tested on the distros of the [install docs](https://github.com/Euro-Office/documentation/tree/main/docs/installation) and on `candidate` ones worth knowing about.
 
 <!-- status:start -->
 **DocumentServer packages**
