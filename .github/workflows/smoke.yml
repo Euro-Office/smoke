@@ -177,7 +177,7 @@ jobs:
 
       # Expected failures (test.fail) that did fail, and known issues that no
       # longer show (lib/known-check.ts): the README status badges show both
-      # as "known issue"
+      # as "known"
       - name: Report known issues
         run: |
           known=$(jq '[.. | objects | select(.expectedStatus? == "failed" and .status? == "expected")] | length' reports/results.json)

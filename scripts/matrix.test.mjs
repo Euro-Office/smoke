@@ -8,7 +8,7 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cellOf, desktops, from, human, message, stableLine, status } from './matrix.mjs';
+import { cellOf, desktops, from, human, stableLine, status, words } from './matrix.mjs';
 
 test('maps the job names of documentserver.yml and desktop-daily.yml to badge cells', () => {
   assert.equal(cellOf('packages-amd64 (main supported ubuntu:24.04) / smoke'), 'package-ubuntu-24.04-amd64-main');
@@ -47,12 +47,15 @@ test('the README has a main and a stable column, candidates marked in the packag
 });
 
 test('rates a leg: clean, known issue, failing, or did not run', () => {
-  assert.deepEqual(status('success', false), ['passing', 'brightgreen']);
-  assert.deepEqual(status('success', true), ['known issue', 'yellow']);
-  assert.deepEqual(status('failure', true), ['failing', 'red']);
-  assert.deepEqual(status('timed_out'), ['failing', 'red']);
-  assert.deepEqual(status('cancelled'), ['unknown', 'lightgrey']);
-  assert.deepEqual(status(), ['unknown', 'lightgrey']);
+  assert.deepEqual(status('success', false), [words.ok, 'brightgreen']);
+  assert.deepEqual(status('success', true), [words.known, 'yellow']);
+  assert.deepEqual(status('failure', true), [words.failed, 'red']);
+  assert.deepEqual(status('timed_out'), [words.failed, 'red']);
+  assert.deepEqual(status('cancelled'), [words.skip, 'lightgrey']);
+  assert.deepEqual(status(), [words.skip, 'lightgrey']);
+  // measured on shields.io: a change needs a new measurement, see words in matrix.mjs
+  const padded = Object.values(words).map((w) => w.replace(/^(\u2800*)(\w+)(\u2800*)$/, (_, l, word, r) => `${l.length} ${word} ${r.length}`));
+  assert.deepEqual(padded, ['3 ok 3', '1 failed 3', '1 known 2', '2 skip 3']);
 });
 
 test('says what a cell tested when the column does not', () => {
@@ -63,8 +66,6 @@ test('says what a cell tested when the column does not', () => {
   assert.equal(from('package-ubuntu-24.04-amd64-stable', 'stable', 'v9.3.10'), 'stable');
   assert.equal(from('package-ubuntu-24.04-amd64-stable', 'release', 'v9.3.10'), '9.3.10');
   assert.equal(from('helm-docs-amd64-stable', 'stable', 'v9.3.10'), '9.3.10');
-  assert.equal(message('passing', '9.3.10'), 'passing (9.3.10)');
-  assert.equal(message('passing', ''), 'passing');
 
   const dir = mkdtempSync(join(tmpdir(), 'badges-'));
   const jobs = join(dir, 'jobs.jsonl');
@@ -81,20 +82,30 @@ test('says what a cell tested when the column does not', () => {
       .join('\n'),
   );
   const script = fileURLToPath(new URL('matrix.mjs', import.meta.url));
-  const out = execFileSync('node', [script, 'badges', jobs, join(dir, 'out'), 'release', 'stable', 'v9.3.10'], { encoding: 'utf8' });
+  const summary = join(dir, 'summary.md');
+  const out = execFileSync('node', [script, 'badges', jobs, join(dir, 'out'), 'release', 'stable', 'v9.3.10'], {
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_STEP_SUMMARY: summary },
+  });
   assert.equal(out, '');
+  const tested = readFileSync(summary, 'utf8');
+  assert.match(tested, /\| package-ubuntu-24\.04-amd64-main \| release \|/);
+  assert.match(tested, /\| package-ubuntu-24\.04-amd64-stable \| stable \|/);
+  assert.match(tested, /\| image-documentserver-amd64-stable \| 9\.3\.10 \|/);
+  assert.doesNotMatch(tested, /helm-docs-amd64-stable/, 'a cell that did not run tested nothing');
+  assert.doesNotMatch(tested, /image-documentserver-amd64-main/);
   const badge = (id) => JSON.parse(readFileSync(join(dir, 'out', `${id}.json`), 'utf8'));
-  assert.deepEqual(badge('package-ubuntu-24.04-amd64-main'), { schemaVersion: 1, label: 'amd64', message: 'known issue (release)', color: 'yellow' });
-  assert.equal(badge('package-ubuntu-24.04-arm64-main').message, 'failing (release)');
-  assert.equal(badge('package-debian-12-amd64-main').message, 'unknown (release)');
-  assert.deepEqual(badge('package-ubuntu-24.04-amd64-stable'), { schemaVersion: 1, label: 'amd64', message: 'passing (stable)', color: 'brightgreen' });
-  assert.equal(badge('image-documentserver-amd64-main').message, 'passing');
-  assert.equal(badge('image-documentserver-amd64-stable').message, 'passing (9.3.10)');
-  assert.equal(badge('helm-docs-amd64-stable').message, 'unknown (9.3.10)');
+  assert.deepEqual(badge('package-ubuntu-24.04-amd64-main'), { schemaVersion: 1, label: 'amd64', message: words.known, color: 'yellow' });
+  assert.equal(badge('package-ubuntu-24.04-arm64-main').message, words.failed);
+  assert.equal(badge('package-debian-12-amd64-main').message, words.skip);
+  assert.deepEqual(badge('package-ubuntu-24.04-amd64-stable'), { schemaVersion: 1, label: 'amd64', message: words.ok, color: 'brightgreen' });
+  assert.equal(badge('image-documentserver-amd64-main').message, words.ok);
+  assert.equal(badge('helm-docs-amd64-stable').message, words.skip);
 
-  execFileSync('node', [script, 'badges', jobs, join(dir, 'release'), 'main', 'release', 'v9.3.10']);
-  assert.equal(JSON.parse(readFileSync(join(dir, 'release', 'package-ubuntu-24.04-amd64-stable.json'), 'utf8')).message, 'passing (9.3.10)');
-  assert.equal(JSON.parse(readFileSync(join(dir, 'release', 'package-ubuntu-24.04-amd64-main.json'), 'utf8')).message, 'known issue');
+  const releaseSummary = join(dir, 'release.md');
+  execFileSync('node', [script, 'badges', jobs, join(dir, 'release'), 'main', 'release', 'v9.3.10'], { env: { ...process.env, GITHUB_STEP_SUMMARY: releaseSummary } });
+  assert.match(readFileSync(releaseSummary, 'utf8'), /\| package-ubuntu-24\.04-amd64-stable \| 9\.3\.10 \|/);
+  assert.doesNotMatch(readFileSync(releaseSummary, 'utf8'), /amd64-main/);
 
   // a release of a newer line than the README column
   assert.match(execFileSync('node', [script, 'badges', jobs, join(dir, 'next'), 'main', 'release', 'v9.4.0'], { encoding: 'utf8' }), /::warning::the release v9\.4\.0 is no 9\.3/);
@@ -121,18 +132,21 @@ test('desktop badges: only the desktop cells, main ones by their own source, sta
       .join('\n'),
   );
   const script = fileURLToPath(new URL('matrix.mjs', import.meta.url));
-  execFileSync('node', [script, 'desktop-badges', jobs, join(dir, 'desktop'), 'v9.3.10']);
+  const summary = join(dir, 'summary.md');
+  execFileSync('node', [script, 'desktop-badges', jobs, join(dir, 'desktop'), 'v9.3.10'], { env: { ...process.env, GITHUB_STEP_SUMMARY: summary } });
   const badge = (sub, id) => JSON.parse(readFileSync(join(dir, sub, `${id}.json`), 'utf8'));
   assert.deepEqual(
     readdirSync(join(dir, 'desktop')).sort(),
     desktops.flatMap(({ os, arches }) => arches.flatMap((a) => [`desktop-${os}-${a}-main.json`, `desktop-${os}-${a}-stable.json`])).sort(),
   );
-  assert.equal(badge('desktop', 'desktop-windows-amd64-main').message, 'known issue');
-  assert.equal(badge('desktop', 'desktop-linux-arm64-main').message, 'known issue (release)');
-  assert.equal(badge('desktop', 'desktop-macos-arm64-main').message, 'failing (release)');
-  assert.equal(badge('desktop', 'desktop-windows-arm64-main').message, 'unknown');
-  assert.equal(badge('desktop', 'desktop-macos-arm64-stable').message, 'passing (9.3.10)');
-  assert.equal(badge('desktop', 'desktop-linux-amd64-stable').message, 'unknown (9.3.10)');
+  assert.equal(badge('desktop', 'desktop-windows-amd64-main').message, words.known);
+  assert.equal(badge('desktop', 'desktop-macos-arm64-main').message, words.failed);
+  assert.equal(badge('desktop', 'desktop-windows-arm64-main').message, words.skip);
+  assert.equal(badge('desktop', 'desktop-macos-arm64-stable').message, words.ok);
+  const tested = readFileSync(summary, 'utf8');
+  assert.match(tested, /\| desktop-linux-arm64-main \| release \|/);
+  assert.match(tested, /\| desktop-macos-arm64-stable \| 9\.3\.10 \|/);
+  assert.doesNotMatch(tested, /desktop-windows-amd64-main/);
   // the DocumentServer run leaves the desktop cells alone
   execFileSync('node', [script, 'badges', jobs, join(dir, 'server'), 'main', 'stable', 'v9.3.10']);
   assert.ok(!readdirSync(join(dir, 'server')).some((f) => f.startsWith('desktop-')));

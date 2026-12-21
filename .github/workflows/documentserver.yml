@@ -70,7 +70,7 @@ jobs:
 
   # The packages of the distro legs per column, see scripts/packages.mjs.
   # Without packages from main or a stable build the legs install the
-  # release, labelled on the badges, main with a warning until the nightly
+  # release, listed in the run summary, main with a warning until the nightly
   # keeps them (#17). A given DocumentServer run without packages fails the
   # legs instead.
   packages:

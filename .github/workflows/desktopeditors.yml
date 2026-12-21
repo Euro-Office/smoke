@@ -211,7 +211,7 @@ jobs:
 
       # Expected failures (test.fail) that did fail, and known issues that no
       # longer show (lib/known-check.ts): the README badges show both as
-      # "known issue", as in smoke.yml
+      # "known", as in smoke.yml
       - name: Report known issues
         if: steps.asset.outputs.file
         run: |
