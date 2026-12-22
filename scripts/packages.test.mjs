@@ -100,7 +100,8 @@ test('picks the newest CI run the stable build dispatched past the release, with
     id,
     path: '.github/workflows/ci.yml',
     event: 'workflow_dispatch',
-    triggering_actor: { login: 'github-actions[bot]' },
+    actor: { login: 'github-actions[bot]' },
+    status: 'completed',
     conclusion: 'success',
     head_branch: 'stable-9.3',
     head_sha: `sha${id}`,
@@ -115,17 +116,19 @@ test('picks the newest CI run the stable build dispatched past the release, with
   const runs = [
     run(1, '2026-12-18T12:00:00Z'),
     run(2, '2026-12-19T12:00:00Z', { head_sha: 'tag' }), // the release commit itself
-    run(3, '2026-12-19T13:00:00Z', { conclusion: 'failure' }),
+    run(3, '2026-12-19T13:00:00Z', { status: 'in_progress', conclusion: null }),
     run(4, '2026-12-19T14:00:00Z', { event: 'push' }),
     run(5, '2026-12-19T15:00:00Z', { head_branch: 'stable-9.3.8' }),
     run(6, '2026-12-19T16:00:00Z', { path: '.github/workflows/release.yml' }),
     run(7, '2026-12-19T17:00:00Z', { head_repository: { id: 2 } }),
     run(8, '2026-12-19T18:00:00Z'), // packages-amd64 only
-    run(9, '2026-12-19T19:00:00Z', { triggering_actor: { login: 'someone' } }), // a person's run, other submodule branches
+    run(9, '2026-12-19T19:00:00Z', { actor: { login: 'someone' } }), // a person's run, other submodule branches
     run(10, '2026-12-19T20:00:00Z', { head_commit: { timestamp: '2026-12-18T09:00:00Z' } }), // a commit before the release
   ];
   const artifacts = [1, 2, 3, 4, 5, 6, 7, 9, 10].flatMap(packages).concat(artifact('packages-amd64', 8, '2026-12-19T18:00:00Z'));
   assert.equal(stable(runs, artifacts, 'stable-9.3', release).id, 1);
+  const rerun = run(12, '2026-12-18T14:00:00Z', { conclusion: 'failure', triggering_actor: { login: 'someone' } });
+  assert.equal(stable([rerun, runs[0]], artifacts.concat(packages(12)), 'stable-9.3', release).id, 12, 're-run by a person, red test leg');
   const older = run(11, '2026-12-18T06:00:00Z');
   assert.equal(stable([older, runs[0]], artifacts.concat(packages(11)), 'stable-9.3', release).id, 1, 'the newest of two');
   assert.equal(stable(runs, artifacts, 'stable-9.3', { sha: 'sha1', date: '2026-12-19T11:00:00Z' }), undefined, 'nothing newer than the release');

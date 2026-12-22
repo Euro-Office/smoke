@@ -130,7 +130,7 @@ jobs:
               stable)
                 branch=stable-$(node scripts/packages.mjs line "$RELEASE_TAG")
                 read -r sha date < <(gh api "$ds/commits/$RELEASE_TAG" --jq '"\(.sha) \(.commit.committer.date)"')
-                gh api "$ds/actions/workflows/ci.yml/runs?branch=$branch&event=workflow_dispatch&status=success&per_page=10" \
+                gh api "$ds/actions/workflows/ci.yml/runs?branch=$branch&event=workflow_dispatch&status=completed&per_page=10" \
                   --jq .workflow_runs > "$RUNNER_TEMP/runs.json"
                 for id in $(jq -r '.[].id' "$RUNNER_TEMP/runs.json"); do
                   gh api "$ds/actions/runs/$id/artifacts?per_page=100" --jq .artifacts
