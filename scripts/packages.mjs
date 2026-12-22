@@ -59,11 +59,13 @@ export const pick = (artifacts, arch, runId) => newest(artifacts, `packages-${ar
 export const stableBranch = /^stable-\d+\.\d+$/;
 
 /**
- * The stable build: the newest successful CI run of the stable branch that
- * DocumentServer's daily stable build dispatched (github-actions[bot], not a
- * person's run with other submodule branches), with packages for both arches,
- * of a commit newer than the release. Right after a release the newest run is
- * still of a commit before it: nothing to test but the release then.
+ * The stable build: the newest completed CI run of the stable branch that
+ * DocumentServer's daily stable build dispatched (actor github-actions[bot],
+ * which stays when a person re-runs it, unlike a person's own run with other
+ * submodule branches), with packages for both arches, of a commit newer than
+ * the release. Red test legs don't matter: the daily legs test the packages.
+ * Right after a release the newest run is still of a commit before it:
+ * nothing to test but the release then.
  */
 export const stable = (runs, artifacts, branch, release) =>
   runs
@@ -72,8 +74,8 @@ export const stable = (runs, artifacts, branch, release) =>
         stableBranch.test(branch) &&
         r.path === '.github/workflows/ci.yml' &&
         r.event === 'workflow_dispatch' &&
-        r.triggering_actor?.login === 'github-actions[bot]' &&
-        r.conclusion === 'success' &&
+        r.actor?.login === 'github-actions[bot]' &&
+        r.status === 'completed' &&
         r.head_branch === branch &&
         r.head_repository?.id === r.repository?.id &&
         r.head_sha !== release.sha &&
