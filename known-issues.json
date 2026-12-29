@@ -34,7 +34,7 @@
         "libstdc++": "libstdc++6",
         "vim-common": "vim"
       },
-      "fixedIn": null
+      "fixedIn": "9.4.0"
     },
     {
       "id": "bci-missing",
@@ -43,7 +43,7 @@
       "distros": ["registry.suse.com/bci/bci-base:16.0"],
       "workaround": "rpm-nodeps",
       "deps": { "certbot": "", "xorg-x11-server-Xvfb": "" },
-      "fixedIn": null
+      "fixedIn": "9.4.0"
     },
     {
       "id": "fedora-nginx",
@@ -51,14 +51,14 @@
       "title": "the rpm needs the manual nginx edits of the install docs",
       "distros": ["fedora"],
       "check": "nginx serves the server without manual edits",
-      "fixedIn": null
+      "fixedIn": "9.4.0"
     },
     {
       "id": "unit-order",
       "issue": "https://github.com/Euro-Office/document-server-package/issues/54",
       "title": "the ds-* units are ordered after redis-server.service only, Restart=always hides it",
       "check": "the services start after the database, broker and redis",
-      "fixedIn": null
+      "fixedIn": "9.4.0"
     },
     {
       "id": "desktop-deb-gstreamer",
