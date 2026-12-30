@@ -57,19 +57,18 @@ jobs:
         with:
           node-version: 22
       - name: Write the badges
+        # bash for pipefail: a failed API call must not publish badges
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
         run: |
           tag=$(gh release view -R Euro-Office/DesktopEditors --json tagName --jq .tagName)
           # known: see "Report known issues"; release: see "Pick the build of DesktopEditors main"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --paginate \
-            --jq '.jobs[] | select(.name | test("^(desktop|stable) / desktop \\(")) | {id, name, conclusion}' |
-            while read -r job; do
-              titles=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$(jq .id <<<"$job")/annotations" --jq '[.[].title]')
-              jq -c --argjson t "$titles" '. + {known: ($t | index("known issue") != null),
-                source: (if ($t | index("release fallback")) then "release" else "main" end)}' <<<"$job"
-            done > "$RUNNER_TEMP/jobs.jsonl"
+          scripts/badge-jobs.sh "$RUN_ID" |
+            jq -c 'select(.name | test("^(desktop|stable) / desktop \\(")) | {name, conclusion,
+              known: (.titles | index("known issue") != null),
+              source: (if (.titles | index("release fallback")) then "release" else "main" end)}' > "$RUNNER_TEMP/jobs.jsonl"
           node scripts/matrix.mjs desktop-badges "$RUNNER_TEMP/jobs.jsonl" "$RUNNER_TEMP/badges" "$tag"
       - name: Push them to the badges branch
         env:

@@ -364,6 +364,8 @@ jobs:
         with:
           node-version: 22
       - name: Write the badges
+        # bash for pipefail: a failed API call must not publish badges
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
@@ -372,13 +374,9 @@ jobs:
           TAG: ${{ needs.release.outputs.tag }}
         run: |
           # known: the leg passed with expected failures, see "Report known issues" in smoke.yml
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=100" --paginate \
-            --jq '.jobs[] | select(.name | endswith(" / smoke")) | {id, name, conclusion}' |
-            while read -r job; do
-              known=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$(jq .id <<<"$job")/annotations" \
-                --jq 'any(.[]; .title == "known issue")')
-              jq -c --argjson known "$known" '. + {known: $known}' <<<"$job"
-            done > "$RUNNER_TEMP/jobs.jsonl"
+          scripts/badge-jobs.sh "$RUN_ID" |
+            jq -c 'select(.name | endswith(" / smoke")) | {name, conclusion, known: (.titles | index("known issue") != null)}' \
+              > "$RUNNER_TEMP/jobs.jsonl"
           node scripts/matrix.mjs badges "$RUNNER_TEMP/jobs.jsonl" "$RUNNER_TEMP/badges" "$MAIN" "$STABLE" "$TAG"
       - name: Push them to the badges branch
         env:
