@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { inflateRawSync } from 'node:zlib';
 import { type PageTarget, Page, listPages } from './cdp';
 import { prepareKeychain } from './keychain';
+import { threadDump } from './threads';
 
 export const PORT = 9333;
 // Page.captureScreenshot hangs on a window macOS considers occluded
@@ -110,6 +111,11 @@ export class App {
       spawnSync('osascript', ['-e', `tell application id "${process.env.SMOKE_APP_ID}" to quit`], { timeout });
     else this.process.kill('SIGTERM');
     return Promise.race([this.exited, sleep(timeout).then(timedOut)]);
+  }
+
+  /** Linux, for a failure: the threads of the app, while it still runs. */
+  threads(): string | undefined {
+    return process.platform === 'linux' && this.process?.exitCode === null ? threadDump(this.process.pid!) : undefined;
   }
 
   /** Makes sure nothing this instance started keeps running. */

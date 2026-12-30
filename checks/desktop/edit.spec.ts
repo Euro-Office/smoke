@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Page } from '../../lib/cdp';
 import { App, captureScreen, editorEval, waitFor, zipText } from '../../lib/desktop';
 import { known, remindFixed } from '../../lib/known-check';
+import { installTools } from '../../lib/threads';
 
 // Open a file the way the OS hands it over, type through the DevTools input
 // API (as a keyboard would), save, quit, and find the text in the saved file.
@@ -16,9 +17,12 @@ test.afterEach(remindFixed());
 
 test.afterEach(async ({}, testInfo) => {
   // after a timeout the hook would get none left for the attachments
-  testInfo.setTimeout(testInfo.timeout + 60_000);
+  testInfo.setTimeout(testInfo.timeout + 300_000);
   if (testInfo.status !== testInfo.expectedStatus && app) {
     await testInfo.attach('app.log', { path: app.log });
+    installTools();
+    const threads = app.threads();
+    if (threads) await testInfo.attach('threads', { body: threads, contentType: 'text/plain' });
     // the whole screen shows native dialogs too, the page only itself
     const screen = testInfo.outputPath('screen.png');
     if (captureScreen(screen)) await testInfo.attach('screen', { path: screen, contentType: 'image/png' });
@@ -65,7 +69,9 @@ for (const [format, commit] of [
     await test.step('quit', async () => {
       page!.close();
       page = undefined;
+      const start = Date.now();
       expect(await app!.quit(), 'exit code').toBe(0);
+      console.log(`quit after a ${format} took ${Date.now() - start} ms`);
     });
   });
 }
