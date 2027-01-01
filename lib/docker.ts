@@ -19,6 +19,18 @@ export function docker(...args: string[]): string {
   return execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
 }
 
+/** Builds an image from a Dockerfile without a context, with retries: registries and package mirrors drop connections, at times for minutes. */
+export function buildImage(tag: string, dockerfile: string, pauses = [60, 300]): boolean {
+  const args = ['build', '-q', '--pull', '-t', tag, '-'];
+  for (let attempt = 0; spawnSync('docker', args, { input: dockerfile, stdio: ['pipe', 'ignore', 'inherit'] }).status !== 0; attempt++) {
+    const pause = pauses[attempt];
+    if (pause === undefined) return false;
+    console.log(`building ${tag} failed, trying again in ${pause} s`);
+    execFileSync('sleep', [String(pause)]);
+  }
+  return true;
+}
+
 /** Runs kubectl against the helm target's cluster (KUBECONFIG) and returns its stdout; throws on a non-zero exit. */
 export function kubectl(...args: string[]): string {
   return execFileSync('kubectl', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });

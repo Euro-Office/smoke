@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { type Target, containerName, docker, removeContainer, sh } from '../lib/docker';
+import { type Target, buildImage, containerName, docker, removeContainer, sh } from '../lib/docker';
 import { depNames, knownIssues, seeAlso, workarounds } from '../lib/known-issues';
 
 // The distro with systemd added, which runs as PID 1 like on a real host.
@@ -38,8 +38,7 @@ export function startPackage(artifact: string, distro: string): Target {
       const curl = spawnSync('curl', ['-fsSL', '--retry', '3', '-o', file, artifact], { stdio: 'inherit' });
       if (curl.status !== 0) throw new Error(`downloading ${artifact} failed`);
     }
-    const build = spawnSync('docker', ['build', '-q', '--pull', '-t', image, '-'], { input: systemdImage(distro), stdio: ['pipe', 'ignore', 'inherit'] });
-    if (build.status !== 0) throw new Error(`adding systemd to ${distro} failed`);
+    if (!buildImage(image, systemdImage(distro))) throw new Error(`adding systemd to ${distro} failed`);
     docker(
       'run', '-d', '--name', name, '--memory', '4g',
       // systemd needs a writable cgroup tree and a tmpfs /run
