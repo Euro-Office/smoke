@@ -96,6 +96,13 @@ jobs:
     name: desktop (${{ matrix.platform }} ${{ matrix.arch }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
+    # the macOS legs of a run one at a time: GitHub cancels a job that finds no
+    # free macOS runner within 15 to 50 minutes, and two at once compete for them
+    concurrency:
+      group: >-
+        desktop-${{ github.run_id }}-${{ matrix.platform == 'macos' && 'macos'
+        || format('{0}-{1}-{2}-{3}-{4}', inputs.repo, inputs.release, inputs.builds, matrix.platform, matrix.arch) }}
+      queue: max
     permissions:
       contents: read
     strategy:
