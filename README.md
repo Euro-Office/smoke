@@ -98,7 +98,7 @@ This repo runs:
 | When | What |
 | --- | --- |
 | Pull request | release images, Ubuntu deb with e2e, Helm, a known-broken image must fail |
-| Daily | main: nightly images, Helm, main packages; stable line: release images, Helm, stable packages; both on every [`distros.json`](distros.json) entry with e2e, about an hour. DesktopEditors main and its latest release. Updates the badges |
+| Daily | main: nightly images, Helm, main packages; stable line: release images, Helm, stable packages; both on every [`distros.json`](distros.json) entry with e2e, about an hour. DesktopEditors main and its latest release. Updates the badges. Desktop legs that got no runner are re-run up to 3 times |
 | Manual | `packages`: `daily` (both, updates the badges from main), `main`, `stable`, `release` or a DocumentServer run id |
 
 DocumentServer runs the package legs itself on `release/*` pull requests, from the same `distros.json`.

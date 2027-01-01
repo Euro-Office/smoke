@@ -5,6 +5,7 @@
 # builds of DesktopEditors main, each leg falling back to the latest release
 # (labelled "(release)") until Euro-Office/smoke#17, and on the latest
 # release for the stable column. A manual run on main refreshes the badges.
+# desktop-rerun.yml re-runs the legs that got no runner.
 
 name: Desktop daily
 
